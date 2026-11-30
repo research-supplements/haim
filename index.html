@@ -1,0 +1,1467 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>
+<title>HAIM Maturity Model</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* Layout: navy top bar, white "Go to" bar, dotted background and pastel rounded boxes in the lens colours. Single light look. */
+:root{
+  --navy:#0b1b3f; --bg:#eef0f3; --ink:#0b1b3f; --muted:#3b4560; --soft:#6b7590; --white:#ffffff;
+  --cyan:#41c3ec; --cyan-hover:#6ad3f2;
+  --blue:#c9eefb; --blue-b:#41c3ec;
+  --green:#d9f2c9; --green-b:#9fd65c;
+  --yellow:#fce9a9; --yellow-b:#f0d34a;
+  --grey:#f5f6f8; --grey-b:#c7ccd6;
+  --lilac:#eae7f6; --lilac-b:#b3a8e0;
+  --s1:#fce9a9; --s1-b:#f0d34a;   /* step colours, following Figure 2 */
+  --s2:#d9f2c9; --s2-b:#9fd65c;
+  --s3:#cdf2ea; --s3-b:#4ec7ac;
+  --s4:#c9eefb; --s4-b:#41c3ec;
+  --s5:#eae7f6; --s5-b:#a996e3;
+  --s6:#fbe0e6; --s6-b:#ec90a6;
+  --rainbow:linear-gradient(90deg,var(--s1-b),var(--s2-b),var(--s3-b),var(--s4-b),var(--s5-b),var(--s6-b));
+  --card-b:#d8dce4; --field:rgba(255,255,255,.6); --field-line:rgba(11,27,63,.35); --chip-line:rgba(11,27,63,.25);
+  --danger:#b3261e; --ok:#1f8f4c;
+  --font:"Segoe UI",system-ui,-apple-system,Roboto,Helvetica,Arial,sans-serif;
+  --radius:22px;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--font);font-size:14px;line-height:1.45;margin:0}
+.wrap{max-width:1900px;margin:0 auto;padding-left:max(16px, env(safe-area-inset-left, 0px));padding-right:max(16px, env(safe-area-inset-right, 0px))}
+h1,h2,h3{text-wrap:balance;margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* ---------- top bar ---------- */
+.mast{background:var(--navy);color:var(--white)}
+/* floating top bar: the title row scrolls away, the buttons and the "Go to" bar stay in view */
+.mast{position:sticky;top:calc(-1 * var(--mast-hide, 0px));z-index:30}
+html{scroll-padding-top:var(--sticky-h, 0px)}
+.mast .wrap{padding-block:12px 14px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 24px}
+.brand{display:flex;align-items:center;gap:14px;min-width:0}
+.brand h1{font-size:20px;font-weight:600;letter-spacing:.3px;line-height:1.2}
+.brand p{margin:2px 0 0;font-size:13px;opacity:.8}
+.draft{display:inline-block;margin-left:8px;vertical-align:2px;font-size:11px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;background:rgba(255,255,255,.12);border-radius:999px;padding:2px 9px}
+@media (max-width:900px){.brand h1{font-size:17px}}
+.mast-right{display:flex;flex-wrap:wrap;align-items:center;gap:10px 12px}
+.tabs{display:flex;gap:4px;background:rgba(255,255,255,.1);padding:4px;border-radius:10px}
+[hidden]{display:none!important}
+.htab,.tab{appearance:none;border:0;background:none;color:var(--white);opacity:.8;padding:6px 12px;border-radius:7px;font-size:13.5px;cursor:pointer}
+.htab[aria-selected="true"],.tab[aria-selected="true"]{background:var(--cyan);color:var(--navy);opacity:1;font-weight:600}
+.actions{display:flex;flex-wrap:wrap;gap:8px}
+.btn{border:0;border-radius:9px;padding:9px 14px;font-size:14px;font-weight:600;cursor:pointer;background:rgba(255,255,255,.12);color:var(--white)}
+.btn:hover{background:rgba(255,255,255,.22)}
+.btn.primary{background:var(--cyan);color:var(--navy)}
+.btn.primary:hover{background:var(--cyan-hover)}
+
+/* ---------- confirm + toast ---------- */
+.confirm{background:var(--white);border-bottom:1px solid var(--card-b)}
+.confirm .wrap{padding-block:10px;display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.confirm p{margin:0;font-weight:600}
+.mini{border:0;border-radius:9px;padding:7px 13px;font-size:13.5px;font-weight:600;cursor:pointer;background:#e7e9ee;color:var(--ink)}
+.mini.danger{background:var(--danger);color:var(--white)}
+.toast{position:fixed;left:50%;top:calc(16px + env(safe-area-inset-top, 0px));transform:translateX(-50%);background:var(--navy);color:var(--white);padding:11px 18px;border-radius:10px;box-shadow:0 8px 30px rgba(0,0,0,.25);font-size:14px;z-index:20;max-width:calc(100% - 32px)}
+
+/* ---------- page sections ---------- */
+/* page view: the board is an ordinary column of sections */
+.board{container:board / inline-size;max-width:1900px;margin:0 auto;padding-left:max(16px, env(safe-area-inset-left, 0px));padding-right:max(16px, env(safe-area-inset-right, 0px));padding-block:14px 48px;display:flex;flex-direction:column;gap:14px}
+/* toolbar above the board */
+.toolbar{background:var(--white);border-bottom:1px solid var(--card-b);position:sticky;top:var(--mast-vis, 0px);z-index:29}
+@media (max-width:759px){
+  .mast{position:static}
+  .toolbar .goto{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-inline:-4px;padding:2px 4px}
+  .toolbar .goto::-webkit-scrollbar{display:none}
+  .toolbar .goto > *{flex:none}
+}
+.toolbar .wrap{padding-block:8px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 18px}
+.goto{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.goto .lbl,.zoom .lbl{font-size:11px;text-transform:uppercase;letter-spacing:.6px;font-weight:700;color:var(--muted);margin-right:2px}
+.gbtn{border:2px solid var(--grey-b);background:var(--white);color:var(--ink);border-radius:999px;padding:4px 12px;font-size:13px;font-weight:600;cursor:pointer}
+.gbtn:hover{border-color:var(--navy)}
+.gbtn .gn{font-weight:700;margin-right:4px}
+.gbtn.g-s1{background:var(--s1);border-color:var(--s1-b)} .gbtn.g-s2{background:var(--s2);border-color:var(--s2-b)}
+.gbtn.g-s3{background:var(--s3);border-color:var(--s3-b)} .gbtn.g-s4{background:var(--s4);border-color:var(--s4-b)}
+.gbtn.g-s5{background:var(--s5);border-color:var(--s5-b)} .gbtn.g-s6{background:var(--s6);border-color:var(--s6-b)}
+.gbtn.g-wa{border-color:transparent;background:linear-gradient(var(--white),var(--white)) padding-box,var(--rainbow) border-box}
+.gbtn:hover{filter:brightness(.97);border-color:var(--navy)}
+.tools-right{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px}
+.zoom{display:flex;align-items:center;gap:4px}
+.zbtn{border:0;background:#eef1f7;color:var(--navy);border-radius:8px;min-width:32px;height:30px;padding:0 9px;font-size:14px;font-weight:700;cursor:pointer}
+.zbtn:hover{background:#e2e6ef}
+.zpct{min-width:48px;text-align:center;font-size:13px;font-weight:600;font-variant-numeric:tabular-nums}
+.modebtn{border:1.5px solid var(--chip-line);background:var(--white);border-radius:8px;height:30px;padding:0 10px;font-size:13px;font-weight:600;cursor:pointer}
+.hint{font-size:12px;color:var(--muted);font-style:italic}
+.canvas-only{display:none}
+.easy-btn[aria-pressed="true"]{background:var(--cyan);color:var(--navy)}
+/* easy language: slightly larger text, no italics */
+.easy .box textarea,.easy .ro{font-size:15px;line-height:1.5}
+.easy .guide,.easy .lede,.easy .wdd-head p,.easy .snap-head p,.easy .snapgrid .dim span,.easy .hint{font-style:normal}
+.easy .guide{font-size:13.5px}
+.easy .fl{font-size:14.5px}
+.easy .intro p{font-size:15.5px}
+/* board view: a draggable, zoomable canvas */
+.is-canvas .canvas-only{display:flex}
+.is-canvas .page-only{display:none}
+.viewport{position:relative}
+.is-canvas .viewport{overflow:hidden;touch-action:none;cursor:grab;background-color:var(--bg);background-image:radial-gradient(circle, rgba(11,27,63,.16) 1px, transparent 1.2px);background-size:24px 24px;user-select:none;-webkit-user-select:none}
+.is-canvas .viewport.panning{cursor:grabbing}
+.bcol{display:contents}
+/* board view: details on top, then the worker-attributes band over all six steps, then
+   step 1 | steps 2-6 | review, read from left to right */
+.is-canvas .board{position:absolute;left:0;top:0;width:3610px;max-width:none;margin:0;padding:48px;transform-origin:0 0;display:grid;grid-template-columns:960px 1780px 520px;column-gap:126px;row-gap:28px;align-items:start}
+.is-canvas .board.two{width:2962px;grid-template-columns:960px 1780px}
+.is-canvas .bcol{display:flex;flex-direction:column;gap:14px;flex:none}
+.is-canvas .bcol-left{width:960px;grid-column:1;grid-row:3}
+.is-canvas .bcol-mid{width:1780px;grid-column:2;grid-row:3;position:relative}
+.is-canvas .bcol-right{width:520px;grid-column:3;grid-row:3;position:relative}
+.is-canvas .board > .btop{grid-column:1;grid-row:1}   /* template: intro and cycle details above step 1 */
+.is-canvas .board.two > .btop{grid-column:1 / 3;flex-direction:row;align-items:flex-start;gap:24px}
+.is-canvas .board.two > .btop > .intro{flex:0 0 900px}
+.is-canvas .board.two > .btop > :not(.intro){flex:1;min-width:0}
+.is-canvas .board > .wdd{grid-column:1 / 3;grid-row:2;margin-bottom:36px}
+.is-canvas .board > footer.src{grid-column:1 / 3;grid-row:4}
+.is-canvas .bcol-mid::before{content:"";position:absolute;left:-104px;top:60px;width:82px;height:44px;background:var(--navy);opacity:.18;clip-path:polygon(0 32%,62% 32%,62% 0,100% 50%,62% 100%,62% 68%,0 68%)}
+/* arrows from the worker-attributes band into every step */
+.is-canvas .bcol-left > .snapsec,.is-canvas .grid > .colhead{position:relative}
+.is-canvas .bcol-left > .snapsec::before,.is-canvas .grid > .colhead::before{content:"";position:absolute;left:50%;top:-66px;width:22px;height:60px;margin-left:-11px;background:var(--s1-b);clip-path:polygon(36% 0,64% 0,64% 74%,100% 74%,50% 100%,0 74%,36% 74%)}
+.is-canvas .grid > .colhead.s2::before{background:var(--s2-b)} .is-canvas .grid > .colhead.s3::before{background:var(--s3-b)}
+.is-canvas .grid > .colhead.s4::before{background:var(--s4-b)} .is-canvas .grid > .colhead.s5::before{background:var(--s5-b)}
+.is-canvas .grid > .colhead.s6::before{background:var(--s6-b)}
+.is-canvas .board.anim{transition:transform .35s ease}
+.is-canvas .board textarea,.is-canvas .board input,.is-canvas .board .ro{user-select:text;-webkit-user-select:text;cursor:auto}
+.is-canvas .board .scroll{overflow:visible}
+.btop{display:flex;flex-direction:column;gap:14px}
+.intro{background:var(--white);border:1px solid #dfe3ea;border-radius:var(--radius);padding:14px 20px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 20px}
+.intro p{margin:0;color:var(--muted);max-width:90ch;line-height:1.55}
+.intro-side{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.progress{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+.progress .dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#9aa3b5;margin-right:6px;vertical-align:middle}
+.progress .dot.saved{background:#3ec26f}
+.switch{display:inline-flex;align-items:center;gap:8px;font-size:13.5px;font-weight:600;cursor:pointer}
+.switch input{width:16px;height:16px;accent-color:var(--navy)}
+
+.details{background:var(--grey);border:2.5px solid var(--grey-b);border-radius:var(--radius);padding:12px 18px 14px;display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px 14px}
+.details .wide{grid-column:span 2}
+@container board (max-width:560px){.details .wide{grid-column:auto}}
+.inp label{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.6px;font-weight:600;color:var(--muted);margin-bottom:3px}
+.inp input{width:100%;border:1px dashed var(--field-line);background:var(--field);border-radius:10px;padding:7px 10px;font-size:14px;min-width:0;outline:none}
+.inp input:focus{background:var(--white);border-style:solid;border-color:var(--navy)}
+
+/* ---------- shared elements: level numbers, info buttons, field labels, guidance ---------- */
+.num{font-weight:700;font-size:22px;line-height:1;color:var(--navy);opacity:.85;font-variant-numeric:lining-nums}
+.info-btn{flex:none;width:24px;height:24px;border-radius:50%;border:1.5px solid var(--chip-line);background:var(--white);color:var(--muted);font-weight:700;font-style:italic;font-family:Georgia,serif;font-size:13px;line-height:1;cursor:pointer;display:inline-grid;place-items:center}
+.info-btn:hover{border-color:var(--navy);color:var(--navy)}
+.fl{font-size:13.5px;font-weight:600;text-decoration:underline;text-underline-offset:2px;color:var(--ink)}
+.guide{margin:0;font-size:12.5px;font-style:italic;line-height:1.35;color:var(--muted)}
+.hide-guide .guide,.hide-guide .intro,.hide-guide .lede{display:none}
+.ro{background:rgba(255,255,255,.55);border-radius:10px;padding:7px 10px;font-size:13.5px;line-height:1.4;white-space:pre-wrap}
+/* ---------- maturity model ---------- */
+#view-haim{background-color:var(--bg);background-image:radial-gradient(circle, rgba(11,27,63,.16) 1px, transparent 1.2px);background-size:24px 24px;min-height:calc(100vh - 120px)}
+.hm-wrap{max-width:1600px;margin:0 auto;padding:22px max(16px, env(safe-area-inset-right, 0px)) 64px max(16px, env(safe-area-inset-left, 0px));display:flex;flex-direction:column;gap:18px}
+.hm-panel{display:flex;flex-direction:column;gap:18px}
+.gbtn.g-lens{background:var(--lcl);border-color:var(--lc)}
+/* boxes: rounded, thick border, pastel or grey fill, as in the template */
+.hm-card{scroll-margin-top:14px;border:2.5px solid var(--grey-b);background:var(--grey);border-radius:var(--radius);padding:14px 20px 18px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.hm-card.white{background:var(--white);border:2px solid var(--card-b)}
+.hm-card.hm-lens{background:var(--lcl);border-color:var(--lc)}
+.hm-card h2{font-size:20px;font-weight:500;display:flex;align-items:center;gap:10px;margin:0;line-height:1.25}
+.hm-card .sub{margin:0;color:var(--muted);font-size:13.5px;font-style:italic}
+.hm-card > p{margin:0;line-height:1.55;max-width:115ch}
+.hm-card > p.guide{font-size:13.5px}
+.hm-h{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.hm-h h2{flex:1}
+/* fields: underlined label and dashed box, as in the template */
+.hm-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px 16px}
+.hm-f{display:flex;flex-direction:column;gap:3px;min-width:0}
+.hm-f textarea,.hm-f input,.hm-f select{width:100%;border:1px dashed var(--field-line);background:var(--field);border-radius:10px;padding:7px 10px;font-size:13.5px;line-height:1.4;outline:none;min-height:36px;color:var(--ink)}
+.hm-f textarea{min-height:56px;resize:vertical;field-sizing:content}
+.hm-f select{cursor:pointer;background:rgba(255,255,255,.85)}
+.hm-f textarea:focus,.hm-f input:focus,.hm-f select:focus{background:var(--white);border-style:solid;border-color:var(--navy)}
+.hm-f textarea::placeholder,.hm-f input::placeholder{color:rgba(11,27,63,.42)}
+#hm-boundary .fl{font-size:11px;text-transform:uppercase;letter-spacing:.6px;font-weight:600;color:var(--muted);text-decoration:none}
+/* profile */
+.hm-ptable{overflow-x:auto}
+.hm-prof{border-collapse:separate;border-spacing:6px;width:100%;min-width:720px;margin:-6px;table-layout:fixed}
+.hm-prof thead th:first-child{width:200px}
+.hm-prof th{font-size:11px;text-transform:uppercase;letter-spacing:.6px;text-align:left;color:var(--muted);font-weight:700;padding:2px 8px}
+.hm-prof tbody th{color:var(--ink);font-size:14.5px;font-weight:600;text-transform:none;letter-spacing:0;white-space:nowrap}
+.hm-prof tbody th small{display:block;font-weight:500;color:var(--muted);font-size:12px;margin-left:24px;font-style:italic}
+.hm-dot{display:inline-block;flex:none;width:15px;height:15px;border-radius:50%;background:var(--lcl);border:2.5px solid var(--lc);margin-right:8px;vertical-align:-2px}
+.hm-pbtn{border:0;background:none;padding:0;cursor:pointer;width:100%;text-align:left;border-radius:999px}
+.hm-pbtn:hover .hm-chip{border-color:var(--navy)}
+.hm-chip{display:inline-flex;align-items:center;gap:8px;width:100%;min-height:34px;border-radius:999px;padding:4px 14px 4px 5px;font-size:13px;font-weight:600;border:2px solid var(--lc, var(--grey-b));background:var(--lcl, var(--white));color:var(--ink)}
+.hm-chip .lvn{display:inline-grid;place-items:center;min-width:24px;height:24px;border-radius:50%;background:var(--navy);color:var(--white);font-size:12.5px;font-weight:700;font-variant-numeric:lining-nums}
+.hm-chip.un{border:1.5px dashed var(--grey-b);color:var(--soft);font-weight:500;background:var(--white);padding-left:14px}
+.hm-chip.na{background:var(--grey);color:var(--muted);border-color:var(--grey-b);padding-left:14px}
+/* lens selector: pills in the lens colours, the open lens in navy */
+.hm-lenstabs{display:flex;gap:8px;flex-wrap:wrap}
+.hm-lt{border:2.5px solid var(--lc);background:rgba(255,255,255,.75);border-radius:999px;padding:6px 16px;cursor:pointer;font-weight:600;font-size:14.5px;color:var(--ink);display:flex;align-items:baseline;gap:8px}
+.hm-lt small{font-weight:500;font-size:12px;color:var(--muted);font-style:italic}
+.hm-lt:hover{border-color:var(--navy)}
+.hm-lt[aria-selected="true"]{background:var(--navy);border-color:var(--navy);color:var(--white)}
+.hm-lt[aria-selected="true"] small{color:rgba(255,255,255,.8)}
+/* maturity grid */
+.hm-grid{display:grid;grid-template-columns:170px repeat(4,minmax(0,1fr));gap:8px 10px;align-items:stretch}
+.hm-dimgrp{display:contents}
+.hm-corner{font-size:11px;text-transform:uppercase;letter-spacing:.6px;font-weight:700;color:var(--muted);display:flex;align-items:center;padding:0 8px}
+.hm-ch{display:flex;align-items:center;gap:8px;padding:7px 8px 7px 14px;border:2.5px solid var(--lc);border-radius:999px;background:rgba(255,255,255,.75);font-weight:600;font-size:14.5px}
+.hm-ch span{flex:1;line-height:1.2}
+.hm-lvl{display:flex;flex-direction:column;gap:3px;padding:8px 10px;border-radius:14px;background:rgba(255,255,255,.4)}
+.hm-lvl b{display:flex;align-items:baseline;gap:8px;font-size:14.5px;font-weight:600;line-height:1.2}
+.hm-lvl .guide{font-size:11.5px}
+.hm-cell{display:flex;flex-direction:column;justify-content:flex-start;text-align:left;font-size:13px;line-height:1.42;padding:8px 11px;border:1.5px solid var(--chip-line);border-radius:12px;background:rgba(255,255,255,.62);color:var(--ink);cursor:pointer;font-family:inherit}
+.hm-cell:hover{border-color:var(--navy);background:var(--white)}
+.hm-cell.on,.hm-cell.on:hover{background:var(--navy);border-color:var(--navy);color:var(--white)}
+.hm-cell.ro{cursor:default}
+.hm-cell.ro:not(.on):hover{border-color:var(--chip-line);background:rgba(255,255,255,.62)}
+.hm-cell .lv-tag{display:none;font-weight:700;font-size:12px;margin-bottom:2px}
+.hm-ev{display:flex;flex-direction:column;gap:8px;padding:10px 12px;background:rgba(255,255,255,.45);border-radius:16px;margin-top:4px;min-width:0}
+.hm-st .hm-chip{width:auto}
+.hm-sbtns{display:flex;gap:6px;flex-wrap:wrap}
+.hm-sbtns .mini{background:rgba(255,255,255,.85);border:1.5px solid var(--chip-line);border-radius:999px;font-size:12.5px;padding:4px 11px}
+.hm-sbtns .mini:hover{border-color:var(--navy)}
+.hm-mix{display:inline-flex;gap:6px;align-items:center;font-size:13px;font-weight:600;cursor:pointer}
+.hm-mix input{accent-color:var(--navy);width:15px;height:15px;margin:0}
+@media (max-width:900px){
+  .hm-grid{display:flex;flex-direction:column;gap:16px}
+  .hm-corner,.hm-lvl{display:none}
+  .hm-dimgrp{display:flex;flex-direction:column;gap:6px}
+  .hm-cell .lv-tag{display:block}
+}
+/* roadmap */
+.hm-sel{display:flex;flex-direction:column;gap:8px}
+.hm-sel .hm-fields{grid-template-columns:repeat(auto-fit,minmax(220px,320px));align-items:end}
+.hm-chip.hm-now{min-height:36px;width:auto;align-self:flex-start}
+.hm-tr{border:2px solid var(--lc);background:rgba(255,255,255,.55);border-radius:18px;padding:12px 14px 14px;display:flex;flex-direction:column;gap:10px}
+.hm-tr h3{font-size:15.5px;font-weight:600;margin:0;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.hm-tr h3 .num{font-size:20px}
+.hm-tr h3 .to{font-weight:500;color:var(--muted);font-size:13.5px;font-style:italic}
+.hm-ref{border-left:4px solid var(--lc);padding:2px 0 2px 12px}
+.hm-ref-h{margin:0 0 4px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.6px;color:var(--muted)}
+.hm-ref .hm-dl dd{font-style:italic;color:var(--muted)}
+.hm-dl{margin:0;display:grid;grid-template-columns:max-content 1fr;gap:5px 14px;font-size:13px;line-height:1.45}
+.hm-dl dt{font-weight:600}
+.hm-dl dd{margin:0}
+.hm-empty{margin:0;color:var(--muted);font-style:italic}
+.hide-guide .hm-ref{display:none}
+@media (max-width:620px){.hm-dl{grid-template-columns:1fr}.hm-dl dd{margin-bottom:6px}}
+
+/* ---------- dialog ---------- */
+dialog{border:0;border-radius:16px;background:var(--white);color:var(--ink);padding:0;width:min(600px, calc(100% - 32px));max-height:min(80vh, 720px);box-shadow:0 20px 60px rgba(0,0,0,.35)}
+dialog::backdrop{background:rgba(11,27,63,.55)}
+.dlg-head{display:flex;align-items:flex-start;gap:12px;padding:20px 24px 8px;position:sticky;top:0;background:var(--white)}
+.dlg-head h2{font-size:20px;font-weight:600;flex:1}
+.dlg-body{padding:4px 24px 22px;display:flex;flex-direction:column;gap:10px}
+.dlg-body p{margin:0;max-width:70ch;color:#333;line-height:1.5}
+.dlg-body dl{margin:0;display:grid;gap:8px}
+.dlg-body dt{font-weight:600}
+.dlg-body dd{margin:0;color:var(--muted)}
+dialog.wide{width:min(780px, calc(100% - 32px));max-height:min(88vh, 900px)}
+.dlg-sub{font-size:15.5px;font-weight:600;margin:6px 0 0}
+dialog.wide .dlg-body p{max-width:none}
+.dlg-body .dlg-about{margin-top:6px;padding-top:10px;border-top:1px solid var(--card-b);font-size:12.5px;color:var(--muted)}
+.dlg-body ul,.dlg-body ol{margin:0;padding-left:22px;display:grid;gap:5px;line-height:1.5;color:#333}
+.dlg-foot{display:flex;justify-content:flex-end;padding-top:6px}
+/* ---------- tour ---------- */
+.tour{position:fixed;inset:0;z-index:40}
+.tour-spot{position:fixed;border-radius:16px;box-shadow:0 0 0 9999px rgba(11,27,63,.55);outline:3px solid var(--cyan);transition:left .25s ease,top .25s ease,width .25s ease,height .25s ease;pointer-events:none}
+.tour-spot.none{left:50%;top:45%;width:0;height:0;outline:none}
+.tour-card{position:fixed;width:min(370px, calc(100vw - 32px));background:var(--white);color:var(--ink);border-radius:16px;padding:16px 18px 14px;box-shadow:0 20px 50px rgba(0,0,0,.35);display:flex;flex-direction:column;gap:8px}
+.tour-card h2{font-size:17px;font-weight:600;padding-right:28px}
+.tour-card p{margin:0;line-height:1.5;color:#333}
+.tour-card .x{position:absolute;right:10px;top:10px;width:28px;height:28px}
+.tour-foot{display:flex;align-items:center;gap:8px;margin-top:6px}
+.tour-foot .cnt{font-size:12px;color:var(--muted);margin-right:auto}
+.tour-foot .mini.go{background:var(--navy);color:var(--white)}
+.x{border:0;background:#e7e9ee;border-radius:9px;width:32px;height:32px;cursor:pointer;font-size:17px;line-height:1;color:var(--ink)}
+
+footer.src{color:var(--muted);font-size:12.5px;max-width:120ch}
+footer.src p{margin:0}
+
+/* ---------- narrow: rows become cards ---------- */
+@container board (max-width:1099px){
+  .scroll{overflow:visible}
+  .grid{display:flex;flex-direction:column;gap:14px;min-width:0}
+  .grid > .colhead{display:none}
+  .frow{display:flex;flex-direction:column;gap:8px;background:var(--white);border:2px solid var(--card-b);border-radius:var(--radius);padding:10px}
+  .cell-label{display:flex}
+  .fn-name{font-size:17px}
+  .chips{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+}
+
+@container board (max-width:520px){.quad{grid-template-columns:1fr}}
+
+@media (prefers-reduced-motion: reduce){*{transition:none!important;animation:none!important}}
+
+@media print{
+  .rate .rc{visibility:hidden}
+  .toolbar{display:none!important}
+  .mast{position:static!important}
+  .viewport{height:auto!important;overflow:visible!important;background:none!important}
+  .board{position:static!important;transform:none!important;width:auto!important}
+  @page{size:A3 landscape;margin:10mm}
+  .actions,.tabs,.intro-side,.confirm,.toast,.info-btn,.tour{display:none!important}
+  .hm-sbtns,.hm-lenstabs{display:none!important}
+  .mast{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .cell,.colhead,.wdd,.snapsec{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .scroll{overflow:visible}
+  .grid{min-width:0}
+  .frow,.cell,.wdd,.summary,.details,.btop{break-inside:avoid}
+  textarea{resize:none}
+}
+</style>
+
+</head>
+<body>
+<header class="mast">
+  <div class="wrap">
+    <div class="brand">
+      <div>
+        <h1><span id="fw-short">HAIM</span> · <span id="fw-sub">Maturity model and roadmap</span><span class="draft" id="fw-status">Draft</span></h1>
+        <p id="fw-full">Human-AI Integration Maturity model: augmentation, empowerment and inclusivity</p>
+      </div>
+    </div>
+    <div class="mast-right">
+      <nav class="tabs" id="tabs-haim" role="tablist" aria-label="Maturity model views">
+        <button class="htab" role="tab" type="button" data-hview="assess" aria-selected="true">Assessment</button>
+        <button class="htab" role="tab" type="button" data-hview="road" aria-selected="false">Roadmap</button>
+        <button class="htab" role="tab" type="button" data-hview="example" aria-selected="false">Illustrative example</button>
+      </nav>
+      <div class="actions" id="actions">
+        <button class="btn" id="btn-tour" type="button" data-t="btnTour">Tour</button>
+        <button class="btn" id="btn-manual" type="button" data-t="btnManual">Manual</button>
+        <button class="btn easy-btn" id="btn-easy" type="button" aria-pressed="false" data-t="easyBtn">Easy language</button>
+        <button class="btn" id="btn-open" type="button" data-t="btnOpen">Import</button>
+        <button class="btn" id="btn-save" type="button" hidden data-t="btnSave">Export</button>
+        <button class="btn" id="btn-csv" type="button" hidden data-t="btnCsv">Export CSV</button>
+        <button class="btn" id="btn-print" type="button" hidden data-t="btnPrint">Print</button>
+        <button class="btn" id="btn-clear" type="button" data-t="btnClear">Clear</button>
+        <input type="file" id="file-in" accept=".json,application/json" hidden>
+      </div>
+    </div>
+  </div>
+</header>
+
+<div class="confirm" id="confirm" role="alertdialog" aria-labelledby="confirm-q" hidden>
+  <div class="wrap">
+    <p id="confirm-q" data-t="confirmQ">Clear every entry in the template? Save a file first if you want to keep them.</p>
+    <button class="mini danger" id="confirm-yes" type="button" data-t="confirmYes">Clear entries</button>
+    <button class="mini" id="confirm-no" type="button" data-t="confirmNo">Keep entries</button>
+  </div>
+</div>
+
+<main>
+  <section id="view-haim" aria-label="Maturity model and roadmap">
+    <div class="toolbar">
+      <div class="wrap">
+        <div class="goto" role="group" aria-label="Go to part of the page" id="goto-haim"></div>
+        <div class="tools-right">
+          <span class="progress" id="hm-progress" aria-live="polite"></span>
+          <label class="switch"><input type="checkbox" class="guide-toggle" id="guide-toggle-h" checked> <span data-t="showGuide">Show guidance</span></label>
+        </div>
+      </div>
+    </div>
+    <div class="hm-wrap">
+      <div class="hm-panel" id="hm-assess" role="tabpanel"></div>
+      <div class="hm-panel" id="hm-road" role="tabpanel" hidden></div>
+      <div class="hm-panel" id="hm-example" role="tabpanel" hidden></div>
+    </div>
+  </section>
+</main>
+
+<dialog id="info" aria-labelledby="info-title">
+  <div class="dlg-head"><h2 id="info-title"></h2><button class="x" id="info-close" type="button" aria-label="Close">×</button></div>
+  <div class="dlg-body" id="info-body"></div>
+</dialog>
+
+<div class="toast" id="toast" role="status" hidden></div>
+
+<div class="tour" id="tour" hidden>
+  <div class="tour-spot none" id="tour-spot"></div>
+  <div class="tour-card" id="tour-card" role="dialog" aria-modal="true" aria-labelledby="tour-title"></div>
+</div>
+
+<script>
+/* =====================================================================
+   CONTENT — everything below this line up to "STRUCTURE" is text.
+   Replace or extend it without touching the rendering code.
+   ===================================================================== */
+/* Name and version */
+const FRAMEWORK = {
+  short:"HAIM",
+  full:"Human-AI Integration Maturity model: augmentation, empowerment and inclusivity",
+  status:"Draft",
+  version:"Version 19 · maturity model only · 30 November 2026",
+  uiKey:"haim-ui-v1",
+};
+const L = {
+ "std": {
+  "easyBtn": "Easy language",
+  "btnOpen": "Import",
+  "btnSave": "Export",
+  "btnCsv": "Export CSV",
+  "btnPrint": "Print",
+  "btnClear": "Clear",
+  "btnTour": "Tour",
+  "btnManual": "Manual",
+  "goto": "Go to",
+  "showGuide": "Show guidance",
+  "pSaved": "Saved",
+  "confirmQ": "Clear every entry in the template? Save a file first if you want to keep them.",
+  "confirmYes": "Clear entries",
+  "confirmNo": "Keep entries",
+  "tourStart": "Start the tour",
+  "tourSkip": "Skip",
+  "tourNext": "Next",
+  "tourBack": "Back",
+  "tourDone": "Finish",
+  "tourClose": "Close the tour",
+  "of": "of",
+  "notOurs": "This file was not saved with this tool. Choose a .json file saved from this tool."
+ },
+ "easy": {
+  "easyBtn": "Standard language",
+  "btnOpen": "Open file",
+  "btnSave": "Save file",
+  "btnCsv": "Save as table",
+  "btnPrint": "Print",
+  "btnClear": "Clear",
+  "btnTour": "Tour",
+  "btnManual": "Help",
+  "goto": "Go to",
+  "showGuide": "Show help text",
+  "pSaved": "Saved",
+  "confirmQ": "Remove everything you filled in? Save a file first if you want to keep it.",
+  "confirmYes": "Remove everything",
+  "confirmNo": "Keep it",
+  "tourStart": "Start the tour",
+  "tourSkip": "Skip",
+  "tourNext": "Next",
+  "tourBack": "Back",
+  "tourDone": "Done",
+  "tourClose": "Close the tour",
+  "of": "of",
+  "notOurs": "This is not a file saved with this tool. Choose a .json file you saved here before."
+ }
+};
+const t = k => (ui.lang === "easy" && L.easy[k] !== undefined) ? L.easy[k] : L.std[k];
+
+/* Easy-language versions of the content above. Same order and keys; only the text differs */
+function applyLanguage(){ applyHaimLanguage(); }
+
+/* =====================================================================
+   HAIM CONTENT — the Human-AI Integration Maturity model and roadmap.
+   Source: HAIM model tables for the digital tool, 20 November 2026 (Tables 1-2, A.1-I.2).
+   Grid descriptors and roadmap entries are verbatim; they are proposed criteria, not validated findings.
+   ===================================================================== */
+const HAIM_LEVELS = [{"n": 0, "name": "None", "condition": "Evidence establishes the absence of the relevant AI-related practice within the assessment boundary; AI may already be deployed.", "evidence": "Do not confuse absence with lack of evidence."}, {"n": 1, "name": "Exploring", "condition": "Relevant needs and possible practices are deliberately examined and documented, but the focal practice is not yet enacted.", "evidence": "Scoping must be deliberate and recorded."}, {"n": 2, "name": "Isolated", "condition": "The practice operates locally, usually for a specific AI application, with limited coordination or formalization.", "evidence": "Local use is not plant-wide coverage."}, {"n": 3, "name": "In selected processes", "condition": "The practice is explicitly defined, resourced, and demonstrably used in selected production processes.", "evidence": "Procedures must be enacted in specified processes."}, {"n": 4, "name": "Across processes", "condition": "The practice is coordinated among connected processes, with shared responsibilities and information.", "evidence": "Connected coordination is needed; disconnected pilots do not suffice."}, {"n": 5, "name": "System-wide", "condition": "The practice is routinely governed, resourced, reviewed, and adapted throughout the relevant work system.", "evidence": "Ongoing ownership, resourcing, review, and adaptation must be demonstrated."}];
+const HAIM_SHARED = [{"id": "work", "name": "Work design", "def": "Work design concerns how tasks, roles, responsibilities, and decision-making authority are organized in AI-supported work."}, {"id": "skills", "name": "Competence development", "def": "Competence development concerns how organizations support workers in acquiring, applying, and maintaining the knowledge and skills required for effective human-AI interaction."}, {"id": "tech", "name": "Technology integration", "def": "Technology integration concerns how AI systems, interfaces, and information flows are incorporated into production processes."}];
+const HAIM_LENSES = [{"id": "aug", "name": "Augmentation", "dim": "AI task support", "focus": "AI extends workers' capabilities or compensates for limitations while preserving meaningful human contribution.", "question": "How is AI used to support human capability and meaningful judgement in production work?", "dimText": {"distinct": "purposeful support for worker capabilities and meaningful judgement.", "work": "Human-AI task allocation, responsibilities, and exception handling.", "skills": "Skills to interpret AI output, use support, and manage exceptions.", "tech": "AI interfaces and data flows that support work and human intervention."}, "grid": [["No practice intentionally uses AI to extend workers’ capabilities within the assessed unit. AI may be deployed for other purposes.", "No deliberate human-AI task allocation, responsibility, or intervention procedure has been established for augmentation in the assessed unit.", "No organized learning supports workers in using AI to extend capabilities or exercise appropriate judgement in the assessed work.", "No AI interface or data connection is deliberately configured to support augmentative work within the assessed unit, even if other AI operates."], ["Candidate tasks are assessed for AI support, including the capabilities to be strengthened and the human judgement that should remain.", "Possible task allocations, responsibility gaps, and points requiring human judgement are mapped for candidate AI-supported work.", "Skills needed to interpret candidate AI outputs, understand limitations, and handle exceptions are identified with affected workers.", "Data availability, interface needs, exception routes, and technical feasibility for candidate worker-support tasks are documented."], ["An AI application assists workers in one or a few tasks. The support depends mainly on a local tool or team and is not coordinated more widely.", "Workers adjust roles around individual AI tools informally. Responsibility for exceptions or AI-supported decisions remains largely local or implicit.", "Workers receive tool-specific instruction and local practice opportunities, without coordinated learning beyond the AI application.", "One or a few AI tools provide local task information. Interfaces and data connections are mainly tool-specific or disconnected from other processes."], ["In selected processes, AI assistance has a defined purpose, with clear human contributions and ways to handle uncertain or exceptional outputs.", "Selected processes use defined task allocations, handoffs, exception procedures, and accountability for AI-supported decisions.", "Workers in selected processes receive planned instruction and demonstrate competence in interpreting AI support and responding to exceptions.", "In selected processes, AI outputs reach workers at the point of use, with functioning task data, interfaces, and escalation paths."], ["AI task support is coordinated across connected processes. Worker feedback informs changes to how people and AI share tasks.", "Connected processes coordinate human-AI handoffs, exception escalation, and accountability when AI outputs affect downstream work.", "Competence development is coordinated across affected roles and processes, drawing on shared incidents, feedback, and changes in task allocation.", "Interfaces and relevant data are connected across processes, supporting coordinated human-AI handoffs and the handling of shared exceptions."], ["Across the assessed work system, AI task support is routinely funded, reviewed, and adapted to sustain worker capability and meaningful judgement.", "Task allocation and responsibility are routinely reviewed and revised using worker experience, operational evidence, and changes in AI-supported work.", "Accessible learning, practice, and refresher opportunities are sustained and adapted across relevant roles as AI systems and tasks change.", "Across the relevant work system, interfaces and information flows reliably support human interpretation, intervention, monitoring, and adaptation after change."]], "roadmap": [{"from": 0, "to": 1, "actions": "Identify tasks where AI could strengthen worker capability. Consult operators, map human judgement needs, and examine data and interface requirements.", "readiness": "A sponsor, access to affected workers, scoping time, and permission to review relevant tasks and data.", "milestone": "A dated shortlist of candidate tasks, capability needs, risks, feasibility questions, and an accountable owner."}, {"from": 1, "to": 2, "actions": "Trial AI assistance on a bounded task. Provide local instruction, define a safe response to exceptions, and document worker experience.", "readiness": "An appropriate application, functioning data and tools, allocated learning time, and local operational and safety responsibility.", "milestone": "Observed use of AI support in a task, with worker instruction and recorded examples of outputs, limitations, and responses."}, {"from": 2, "to": 3, "actions": "Formalize task allocation and escalation in selected processes. Integrate relevant data and train workers to interpret AI outputs and intervene.", "readiness": "A process owner with decision authority, operating resources, relevant data links, and time for role-specific training.", "milestone": "Observed use of defined handoffs, accountability and exception handling, supported by demonstrated competence in selected processes."}, {"from": 3, "to": 4, "actions": "Connect human-AI handoffs and feedback across related processes. Coordinate responsibilities and competence development across roles.", "readiness": "Owners of connected processes, cross-process data access, agreed escalation routes, and resources for shared learning.", "milestone": "Records of coordinated handoffs and resolved cross-process issues, with trained workers in the connected processes."}, {"from": 4, "to": 5, "actions": "Embed regular review of task allocation, safety, worker experience, and AI limitations. Maintain learning and update procedures after change.", "readiness": "Sustained management ownership, review measures, funding, worker input, and capacity to revise technical and work procedures.", "milestone": "Repeated reviews and documented adaptations across the unit, including evidence that practices persist through system or staffing changes."}]}, {"id": "emp", "name": "Empowerment", "dim": "Worker agency", "focus": "Workers have the capability and effective opportunities to influence AI-supported work and related decisions.", "question": "Can workers understand, question, and meaningfully influence decisions about AI-supported work?", "dimText": {"distinct": "effective opportunities to influence decisions about AI-supported work.", "work": "Discretion, decision rights, challenge routes, and role design.", "skills": "Skills and time to understand, question, and shape AI-supported work.", "tech": "Understandable AI information, worker feedback, escalation, and response tracking."}, "grid": [["No established opportunity allows workers to influence decisions about current or proposed AI-supported work within the assessed unit.", "No defined worker discretion, decision rights, or challenge routes address AI-supported work in the assessed unit.", "No organized learning develops workers’ ability to interpret, question, or influence AI-supported work and decisions.", "No functioning AI-related information or feedback route supports workers in questioning outputs or influencing relevant decisions within the unit."], ["Decisions that workers could influence are identified, and potential participation and management-response routes are deliberately examined.", "Potential effects of AI on autonomy, decisions, skill use, workload, and challenge rights are reviewed with affected workers.", "Needs for understanding AI outputs and limitations, evaluating recommendations, and taking part in decisions are identified.", "Requirements for understandable AI information, feedback, escalation, and traceable management responses are identified."], ["Workers can raise concerns and receive local responses about an AI tool, but influence is informal and usually limited to operational details.", "Workers use informal discretion or tool-specific routes to raise concerns, without consistent authority or responsibility for acting on them.", "Tool-specific instruction supports basic questioning of an AI application, but skills for influencing decisions are developed informally.", "A tool-specific feedback or escalation channel operates locally, but the handling of suggestions is weakly linked to broader decisions."], ["Selected processes use defined procedures for worker input on AI deployment or work design, including recorded consideration and responses.", "Selected processes define and use worker discretion, appropriate challenge or override routes, and clear accountability for related decisions.", "Workers in selected processes receive structured learning and protected time to interpret AI output, use challenge routes, and contribute to decisions.", "Selected processes provide usable AI information and functioning feedback or challenge routes, with records of responses by responsible staff."], ["Affected workers participate in relevant decisions across connected processes, with coordinated ways to explain and act on their input.", "Decision rights and routes to challenge AI-supported work are coordinated across related roles and connected processes.", "Competence development for critical AI use and participation is coordinated across affected roles and processes, informed by feedback.", "Feedback and decision records are linked across connected processes, allowing issues to reach accountable managers and inform changes."], ["Worker influence is sustained within AI governance across the assessed unit, with decision rights, accountability, and periodic review through change.", "Autonomy, decision rights, worker input, and monitoring-related demands are routinely evaluated and revised throughout the assessed unit.", "Continuous learning and time for informed participation are routinely available and revised across the unit as AI-supported work changes.", "Across the work system, accessible information, feedback, intervention, and response tracking are maintained and reviewed after AI changes."]], "roadmap": [{"from": 0, "to": 1, "actions": "Map AI-related decisions affecting workers. Identify participation needs, existing decision rights, and options for raising and resolving concerns.", "readiness": "Management willingness to consider worker input, access to affected roles, and time to examine decisions and constraints.", "milestone": "A documented map of decisions, worker participation needs, proposed channels, and an accountable decision owner."}, {"from": 1, "to": 2, "actions": "Set up a local feedback or challenge route for an AI application. Explain its use and provide workers with time to respond.", "readiness": "A usable channel, an authorized person to respond, basic information about AI limitations, and protected time for worker participation.", "milestone": "A real worker-raised issue and a recorded response or local change, with the route demonstrated in use."}, {"from": 2, "to": 3, "actions": "Define worker decision rights, consultation, and escalation in selected processes. Train affected workers and record responses to input.", "readiness": "A process owner, agreed decision scope, adequate learning time, and authority to consider and act on worker concerns.", "milestone": "Examples showing workers used defined routes and their input was considered in an AI or work-design decision."}, {"from": 3, "to": 4, "actions": "Coordinate worker participation and decision reviews across connected processes. Link feedback records to AI changes and role redesign.", "readiness": "Cross-process decision owners, representative participation, shared records, and coordinated training and response practices.", "milestone": "Decisions across connected processes show traceable worker input, responses, and resulting changes or documented reasons for no change."}, {"from": 4, "to": 5, "actions": "Institutionalize worker participation in AI governance, protect autonomy, and review decision rights and learning needs after change.", "readiness": "Enduring worker representation, management authority and resources, review schedules, and accountability for responses.", "milestone": "Repeated governance records demonstrate meaningful worker influence and maintained decision rights across roles and through change."}]}, {"id": "inc", "name": "Inclusivity", "dim": "Equity governance", "focus": "Workers with diverse needs and circumstances have equitable access, participation, and opportunities to benefit from AI-supported work.", "question": "How are differences in access, participation, and AI-related effects identified and addressed?", "dimText": {"distinct": "identifying and addressing unequal access, participation, and effects.", "work": "Accessible tasks, equitable role design, and worker participation.", "skills": "Equitable access to learning and competence to recognize inclusion barriers.", "tech": "Accessible interfaces and privacy-protecting checks of unequal effects."}, "grid": [["No established process identifies or addresses differences in access, participation, or effects of current or proposed AI-supported work.", "AI-related tasks, roles, and participation routes are not deliberately examined for unequal access or effects within the assessed unit.", "No organized provision addresses equitable access to AI-related learning or develops skills for identifying inclusion barriers in the assessed unit.", "No deliberate accessibility or unequal-impact checks apply to AI interfaces and information flows in the assessed unit, even if AI is used."], ["Potentially affected groups, access barriers, unequal impacts, and possible safeguards are deliberately examined and recorded.", "Potential barriers associated with task demands, schedules, work roles, or participation routes are mapped for current or proposed AI use.", "Differences in learning access, formats, schedules, and support needs are examined. Relevant inclusion competencies are identified.", "Interface access requirements and proportionate, privacy-protecting approaches to reviewing unequal effects are assessed for possible AI use."], ["An access or equity concern receives an ad hoc local response, but no repeatable process covers other applications or groups.", "A role, task, or participation route is adjusted after an individual concern, without consistent review of other affected workers.", "Local training materials or delivery are adapted for an identified need, but provision remains reactive and uneven across groups.", "An individual AI interface receives a local accessibility change or ad hoc check following a reported issue; wider review is absent."], ["Selected processes use documented accessibility and equity reviews, include affected workers, and record actions responding to findings.", "Selected processes use accessible task design and worker participation procedures informed by relevant differences in needs and circumstances.", "Selected processes provide accessible AI-related learning and train responsible staff to identify and respond to participation and access barriers.", "Selected processes conduct documented accessibility and proportionate differential-impact checks, with responsible follow-up on identified barriers."], ["Equity reviews and corrective responses are coordinated across connected processes, including effects on different shifts or worker groups.", "Task and participation design are coordinated across connected processes to address exclusion or burdens shifted between roles, groups, or shifts.", "Accessible learning and inclusion-related skills are coordinated across connected processes, with participation gaps reviewed and addressed.", "Accessible interface standards and privacy-aware impact monitoring are coordinated across connected systems and inform deployment decisions."], ["Equity responsibilities, inclusive participation, monitoring, and corrective review are routinely maintained across the assessed work system.", "Inclusive work and decision procedures are routinely resourced, reviewed, and adapted across relevant roles and worker groups.", "The organization sustains accessible learning options and routinely reviews participation and competence gaps across relevant worker groups.", "Across relevant systems, accessibility and privacy-preserving equity checks are routinely maintained, reviewed, and acted on as AI changes."]], "roadmap": [{"from": 0, "to": 1, "actions": "Identify affected groups, access needs, participation barriers, and possible unequal effects of current or proposed AI-supported work.", "readiness": "Worker participation, management attention to equity, time to review practices, and a safe way to raise concerns.", "milestone": "A documented assessment of possible access and equity risks, relevant workers, safeguards to consider, and an assigned owner."}, {"from": 1, "to": 2, "actions": "Test access in one AI-supported task or interface. Provide a safe reporting route and respond to a documented local barrier.", "readiness": "A reachable contact, a feasible adjustment route, worker input, and appropriate privacy safeguards for the local review.", "milestone": "Evidence of an observed access or equity concern and an implemented local response, with affected-worker feedback where appropriate."}, {"from": 2, "to": 3, "actions": "Introduce repeatable accessibility and equity reviews in selected processes. Adapt task design, learning, and interfaces where needed.", "readiness": "Responsible process staff, relevant inclusion expertise, worker input, resources, and safe handling of sensitive information.", "milestone": "Used review procedures in selected processes, documented participation, and completed corrective actions for identified barriers."}, {"from": 3, "to": 4, "actions": "Coordinate accessible design, learning access, and proportionate impact reviews across connected processes and worker groups.", "readiness": "Cross-process ownership, agreed accessible participation routes, comparable evidence, and privacy-protecting review practices.", "milestone": "Connected processes show coordinated reviews and corrective decisions addressing barriers across roles, shifts, or groups."}, {"from": 4, "to": 5, "actions": "Embed accessibility and equity checks in routine AI procurement, deployment, review, and updates. Maintain meaningful affected-worker input.", "readiness": "Sustained governance ownership, resources, agreed review criteria, accessible channels, and safeguards against identifying individuals.", "milestone": "Repeated system-wide reviews and implemented corrections show that access and equity practices persist through organizational or AI changes."}]}];   /* Human-AI Integration Maturity tables for the digital tool, 20 November 2026: Table 1, Table 2, Tables A.1-A.2, E.1-E.2, I.1-I.2 */
+const HAIM_EXAMPLE = {"title": "Assembly department with an AI-guided collaborative robot", "subtitle": "Illustrative scenario. No reduction in injury, improvement in productivity, or acceptance by a workforce is claimed.", "scenario": ["Consider an assembly department introducing an AI-enabled vision system that guides a collaborative robot during clip insertion. The operator positions the component and initiates the insertion, while the robot supplies controlled force. The intended benefit is to reduce strenuous manual effort while retaining contextual judgement.", "Suppose the department has one such cell. Operators receive tool-specific instruction, roles have adapted informally, and the system exchanges information only within the cell. Assume that these practices are the department's only augmentation arrangements. Under those stipulated conditions, the augmentation profile contains level two placements for AI task support, work design, competence development, and technology integration."], "profile": {"aug": ["2", "2", "2", "2"], "emp": ["", "", "", ""], "inc": ["", "", "", ""]}, "unassessed": "The scenario provides insufficient evidence to assign empowerment or inclusivity levels. An operator's ability to start a robot does not establish influence over deployment, and a training session does not establish equitable access. Assessment would need to establish who can request a change, whether that request affects decisions, and whether all relevant workers can use the interface and learning materials.", "target": "A reasonable target could be organized augmentation within the assembly process at level three. Worker representatives and affected operators would also examine changes in pace, discretion, and access. The responsible manager would specify resources and local timing. Completion would be evidenced through enacted procedures, demonstrated competence, functioning escalation, and review of worker experience.", "roadmap": {"from": 2, "to": 3, "actions": "Define explicit allocation between the operator and the cobot for clip insertion and related steps. Document who is accountable for the cobot-supported step. Connect the cobot’s data within the assembly process. Train operators to interpret cobot behaviour and to intervene safely.", "milestone": "A documented allocation and accountability framework for clip insertion, with operators trained and the cobot’s data connected within the process.", "readiness": "Accountability for the cobot-supported step is clearly assigned, the operators are willing and trained, the cobot’s data flows within the process are connected, and a process owner for the cell is in place.", "timeline": "About three to six months"}, "timelineNote": "The source duration of about three to six months is illustrative only and is not a validated estimate. Local planning must establish resources, responsibilities, access needs, safety arrangements, and review evidence before assigning a schedule."};
+const HAIM_FULL = "Human-AI Integration Maturity model: augmentation, empowerment and inclusivity";
+const HAIM_APP = { aug:"A", emp:"E", inc:"I" };   /* table letter of each lens's grid (x.1) and roadmap (x.2) in the 20 November 2026 tables */
+/* Interface text for the maturity part (standard language only in this first version) */
+const HT = {
+  tabAssess:"Assessment", tabRoad:"Roadmap", tabExample:"Illustrative example",
+  hSub:"Maturity Model and Roadmap", hFull:"Human-AI Integration Maturity model: augmentation, empowerment and inclusivity",
+  colLens:"Lens", colDistinct:"Distinctive dimension", levelWord:"Level",
+  gBoundary:"Boundary", gProfile:"Profile", gCross:"Across the lenses", gScenario:"Scenario", gGrid:"Grid", gRoad:"Roadmap",
+  introAssess:"Assess one declared organisational unit through three lenses. For each of the twelve assessment components, compare the evidence with the level descriptors and click the level that fits, or leave it unassessed. The profile has no overall score.",
+  boundary:"Assessment boundary",
+  boundaryNote:"Record what the assessment covers. Tasks, shifts and worker groups are sampling points for evidence within this boundary. Technical deployment is recorded separately: it does not set the maturity level.",
+  profile:"Profile",
+  profileNote:"Levels are ordinal: they show order, not equal steps, so they are not added up or averaged. Read each placement with its evidence. Click a cell to open that dimension.",
+  gridNote:"Click the descriptor that matches the evidence for each dimension; click it again to undo. A level needs evidence that its defining practice is implemented, not merely documented. Keep a dimension unassessed when the evidence is insufficient, use Not applicable only with a documented reason, and Mixed practice when one level would hide a material contradiction.",
+  unassessed:"Unassessed", na:"Not applicable", mixed:"Mixed practice",
+  evidence:"Evidence and coverage", evidencePh:"Supporting evidence (such as work instructions, training records, exception logs and worker perspectives) and which processes and worker groups it covers",
+  open:"Conflicts and open questions", openPh:"Conflicting evidence, unresolved issues, and what would change the judgement",
+  introRoad:"Plan the change from the current profile to a target, lens by lens. Each transition between adjacent levels gets key improvement actions, an owner, readiness conditions, milestone evidence, a review date and a timeline.",
+  current:"Current profile",
+  fromLabel:"Current level (from the assessment)", toLabel:"Target level",
+  startNote:"Taken from the assessment: the lowest level placed in this lens ({n} of 4 dimensions placed). To change it, update the assessment.",
+  needAssess:"Place the dimensions of this lens in the assessment first; the roadmap then starts from that level.",
+  goAssess:"Go to the assessment",
+  atTop:"This lens is at level 5, the highest level: there are no further transitions to plan.",
+  targetNote:"A target need not be level 5: base it on production needs, organisational priorities and the objective of the lens, and agree it with affected workers. The model's actions are examples, not a mandatory sequence or a guaranteed route to worker outcomes. Basic safety and access protections remain conditions of responsible deployment.",
+  why:"Why this target and scope?", whyPh:"The production problem, the human requirements and the resources behind this target",
+  outcomes:"Outcomes to review", outcomesPh:"Which human and production outcomes will you review?",
+  noTransition:"Choose a target level to plan the transitions.",
+  refHead:"From the model (Table {A}.2)",
+  keyActions:"Key improvement actions", milestone:"Milestone evidence", readiness:"Readiness conditions", timeline:"Timeline",
+  tActions:"Key improvement actions: what will change in the work system", tOwner:"Owner", tResources:"Readiness conditions: resources and enabling conditions",
+  tEvidence:"Milestone evidence", tReview:"Review date", tTimeline:"Timeline", tTimelinePh:"Set locally",
+  cross:"Across the lenses",
+  deps:"Dependencies across lenses", depsPh:"Where does a change in one lens depend on arrangements in another?",
+  pause:"Conditions for pausing or revising the plan", pausePh:"When would you pause expansion, redesign the arrangement or reduce AI use?",
+  pAssessed:"Assessed", pTargets:"Targets set",
+  confirmQ:"Clear every entry in the maturity assessment and roadmap? Export a file first if you want to keep them.",
+  cleared:"Assessment cleared",
+  fUnit:"Organisational unit", fUnitPh:"e.g. the assembly department of one plant",
+  fProcesses:"Production processes included", fProcessesPh:"Which processes are inside the boundary?",
+  fGroups:"Worker groups covered", fGroupsPh:"Roles, shifts, contract types and access needs covered",
+  fAi:"AI applications in use (technical deployment)", fAiPh:"Which AI applications operate, how far they reach and which decisions they influence",
+  fDate:"Assessment date", fAssessors:"Assessors", fAssessorsPh:"Who assessed, and who took part",
+  exGrid:"Augmentation grid", exGridNote:"Highlighted: the level 2 placements, assuming the cell is the department's only augmentation arrangement.",
+  exProfile:"Profile", exRoad:"Roadmap from level 2 to 3",
+  source:"Built from the HAIM tables for the digital tool (20 November 2026): Tables 1 and 2, A.1 to I.2. Grid descriptors and roadmap entries are proposed criteria, not empirically validated findings.",
+  infoBoundary:["Human-AI integration maturity is defined as the extent to which the organizational practices supporting a specified human objective are established, coordinated, and sustained within a declared work-system boundary. The focal objectives are capability support, worker influence, and equitable participation.",
+    "An assessment begins by recording the organization or unit, the relevant production processes, the affected workforce, and the AI applications considered. Individual tasks, shifts, and worker groups are then sampling points for evidence. Keeping the boundary visible prevents the achievements of an advanced cell from becoming a claim about the entire enterprise.",
+    "Technical deployment is recorded separately as contextual information. This includes the AI applications in operation, their operational reach, and the decisions they influence."],
+  infoLevels:["Levels are ordered reference conditions, not equal-interval scores or a mandatory sequence.",
+    "AI deployment breadth is contextual information and cannot substitute for evidence about any lens."],
+  levelsTitle:"The six maturity levels (Table 2)", indicative:"Evidence or boundary rule",
+};
+const HAIM_MANUAL = { title:"How to use the HAIM maturity model and roadmap", html:`
+<p>The Human-AI Integration Maturity (HAIM) model assesses how well the practices that support three human objectives are established in one organisational unit: <b>augmentation</b> (support for worker capability), <b>empowerment</b> (worker influence) and <b>inclusivity</b> (equitable access and participation). The roadmap turns evidenced gaps into planned changes.</p>
+<h3 class="dlg-sub">The steps</h3>
+<ol><li><b>Declare the boundary.</b> Record the unit, the production processes, the worker groups covered, the AI applications in use, the date and the assessors.</li>
+<li><b>Assess.</b> For each lens, compare the evidence with the descriptors of its four dimensions: the lens's own dimension plus work design, competence development and technology integration. Click the level whose defining practice the evidence shows to be implemented, or keep the dimension unassessed when the evidence is insufficient. Record the supporting and conflicting evidence, its coverage and unresolved issues.</li>
+<li><b>Read the profile.</b> Twelve placements, without an overall score. A low placement stays visible next to higher ones.</li>
+<li><b>Plan the roadmap.</b> For each lens, the current level is taken from the assessment (the lowest level placed in that lens); choose a higher target. For each transition, fill in the key improvement actions, owner, readiness conditions, milestone evidence, review date and timeline.</li>
+<li><b>Reassess.</b> Compare the resulting practices with the target and with outcomes that matter to workers and production. Keep the record of disagreements.</li></ol>
+<h3 class="dlg-sub">Tips</h3>
+<ul><li><b>Show guidance</b> hides the explanations and the model's reference actions; the grid itself stays.</li>
+<li>Involve the people who use, maintain, supervise or are affected by the AI-supported work, and protect sensitive information about individuals.</li>
+<li>Where feasible, let assessors first judge the evidence independently and then discuss differences.</li>
+<li>Entries stay in this browser only. <b>Export</b> saves a file (open it again with <b>Import</b>); <b>Export CSV</b> gives a table.</li>
+<li>The <b>Illustrative example</b> tab shows an assembly scenario.</li></ul>
+<p class="dlg-about">About: based on the HAIM model tables (20 November 2026). The levels and roadmap steps are proposed criteria that are still being tested. ${FRAMEWORK.version}.</p>` };
+/* Easy-language version of the maturity part. Same order as the standard texts; only the wording differs. */
+const HAIM_EASY = {
+  levels:[
+ {
+  "name": "Not yet",
+  "condition": "You can show that this does not happen in the part you look at. AI may already be in use.",
+  "evidence": "Not knowing is not the same as 'not yet'."
+ },
+ {
+  "name": "Exploring",
+  "condition": "People look on purpose at what is needed and what could be done, and write it down. It does not happen yet.",
+  "evidence": "The looking must be on purpose and written down."
+ },
+ {
+  "name": "Here and there",
+  "condition": "It happens in one place, often for one AI tool, with little coordination or fixed rules.",
+  "evidence": "Use in one place is not use in the whole factory."
+ },
+ {
+  "name": "In some processes",
+  "condition": "It is clearly set up, has resources and really happens in some production processes.",
+  "evidence": "The procedures must really be used in those processes."
+ },
+ {
+  "name": "Across processes",
+  "condition": "It is coordinated between connected processes, with shared tasks and shared information.",
+  "evidence": "The processes must work together; separate pilots are not enough."
+ },
+ {
+  "name": "Everywhere",
+  "condition": "It is managed, has resources, and is checked and improved all the time in the whole work system.",
+  "evidence": "You must show that someone owns it, that it has resources, and that it is checked and improved."
+ }
+],
+  shared:[
+ {
+  "name": "How the work is organised",
+  "def": "Who does which tasks, which roles and responsibilities there are, and who may decide, in work with AI."
+ },
+ {
+  "name": "Skills and learning",
+  "def": "How the organisation helps workers learn, use and keep the knowledge and skills they need to work with AI."
+ },
+ {
+  "name": "Technology and systems",
+  "def": "How AI systems, screens and information flows are built into the production processes."
+ }
+],
+  lenses:[
+ {
+  "name": "Support for workers",
+  "dim": "AI helps with tasks",
+  "focus": "AI makes workers stronger or makes up for limits, while their own contribution still matters.",
+  "question": "How is AI used to support what workers can do and their own judgement?",
+  "dimText": {
+   "distinct": "AI is used on purpose to support what workers can do and their own judgement.",
+   "work": "Who does what between people and AI, who is responsible, and what happens when something unusual comes up.",
+   "skills": "Skills to understand what the AI shows, use its help and deal with unusual situations.",
+   "tech": "Screens and data flows of the AI that support the work and let people step in."
+  },
+  "grid": [
+   [
+    "AI is not used on purpose to help workers do more or better. AI may be used for other things.",
+    "Nobody has planned who does what between people and AI, who is responsible, or when people step in.",
+    "There is no planned learning that helps workers use AI or use their own judgement with it.",
+    "No AI screen or data link is set up to help workers, even if other AI runs."
+   ],
+   [
+    "The organisation looks at tasks where AI could help: which skills it should strengthen and where people must keep judging.",
+    "For tasks where AI could help, possible ways to divide the work, gaps in responsibility and moments where people must judge are listed.",
+    "Together with the workers, the skills needed to understand AI output, know its limits and handle unusual cases are listed.",
+    "For tasks where AI could help, the data, screens, ways to handle unusual cases and what is technically possible are written down."
+   ],
+   [
+    "An AI tool helps workers with one or a few tasks. It depends on one tool or team and is not coordinated further.",
+    "Workers change their roles around single AI tools informally. Who is responsible for problems or AI decisions stays local or unclear.",
+    "Workers get instruction for one tool and can practise locally. There is no wider learning plan.",
+    "One or a few AI tools give local task information. Screens and data links belong to one tool or are not linked to other processes."
+   ],
+   [
+    "In some processes, AI help has a clear goal. It is clear what people contribute and what to do when the AI is unsure or wrong.",
+    "Some processes have a clear task division, handovers, steps for unusual cases, and someone responsible for decisions supported by AI.",
+    "Workers in some processes get planned instruction and show they can understand AI help and react to unusual cases.",
+    "In some processes, AI output reaches workers where they work, with working task data, screens and ways to pass problems on."
+   ],
+   [
+    "AI help is coordinated across connected processes. Feedback from workers changes how people and AI share tasks.",
+    "Connected processes coordinate handovers between people and AI, passing problems on, and who is responsible when AI output affects later work.",
+    "Learning is coordinated across roles and processes, using shared incidents, feedback and changes in who does what.",
+    "Screens and data are linked across processes, so handovers between people and AI and shared problems can be handled together."
+   ],
+   [
+    "Everywhere in the work system, AI help has funding and is checked and adapted, so workers stay skilled and keep their own judgement.",
+    "Who does what and who is responsible is checked and changed regularly, using the experience of workers, results and changes in the work.",
+    "Learning, practice and refresher training that everyone can follow keep going in all relevant roles, also when AI and tasks change.",
+    "Everywhere, screens and information help people understand the AI, step in, keep an eye on it and adapt after changes."
+   ]
+  ],
+  "roadmap": [
+   {
+    "actions": "Find tasks where AI could make workers stronger. Ask operators, list where people must keep judging, and check data and screens.",
+    "readiness": "Someone who backs it, access to the workers involved, time, and permission to look at the tasks and data.",
+    "milestone": "A dated short list of possible tasks, needed skills, risks, open questions and someone responsible."
+   },
+   {
+    "actions": "Try AI help on one limited task. Give local instruction, agree on a safe response to unusual cases, and write down what workers experience.",
+    "readiness": "A suitable tool, working data and tools, time to learn, and someone locally responsible for operations and safety.",
+    "milestone": "AI help is used in a task, with instruction for workers and written examples of output, limits and responses."
+   },
+   {
+    "actions": "Fix the task division and how problems are passed on in some processes. Link the data needed and train workers to understand AI output and step in.",
+    "readiness": "A process owner who may decide, resources, the right data links, and time for training per role.",
+    "milestone": "Clear handovers, responsibility and handling of unusual cases are used in some processes, and workers show they can do it."
+   },
+   {
+    "actions": "Link handovers between people and AI, and feedback, across related processes. Coordinate responsibilities and learning across roles.",
+    "readiness": "Owners of the connected processes, access to data across processes, agreed ways to pass problems on, and resources for learning together.",
+    "milestone": "Records of coordinated handovers and solved problems across processes, with trained workers in those processes."
+   },
+   {
+    "actions": "Regularly check task division, safety, the experience of workers and the limits of AI. Keep learning going and update procedures after changes.",
+    "readiness": "Lasting ownership by management, ways to measure, funding, input from workers and the ability to change technical and work procedures.",
+    "milestone": "Repeated checks and written changes across the unit, showing that the practices last through changes in systems or staff."
+   }
+  ]
+ },
+ {
+  "name": "Say for workers",
+  "dim": "Workers have a say",
+  "focus": "Workers can and may really influence work with AI and decisions about it.",
+  "question": "Can workers understand, question and really influence decisions about work with AI?",
+  "dimText": {
+   "distinct": "Real chances for workers to influence decisions about work with AI.",
+   "work": "Freedom in the work, who may decide, ways to object, and how jobs are designed.",
+   "skills": "Skills and time to understand, question and shape work with AI.",
+   "tech": "AI information that is easy to understand, ways to give feedback and pass problems on, and keeping track of the answers."
+  },
+  "grid": [
+   [
+    "Workers have no real way to influence decisions about AI in their work, now or planned.",
+    "There is no agreed freedom, right to decide or way to object for work with AI.",
+    "There is no planned learning that helps workers understand, question or influence AI and decisions about it.",
+    "There is no working way to get AI information or give feedback, so workers cannot question output or influence decisions."
+   ],
+   [
+    "The decisions workers could influence are listed, and ways to take part and get answers from managers are looked into on purpose.",
+    "Together with the workers, possible effects of AI on freedom, decisions, use of skills, workload and the right to object are reviewed.",
+    "The organisation lists what workers need to understand AI output and its limits, judge advice and take part in decisions.",
+    "What is needed is listed: AI information people understand, feedback, passing problems on, and answers from managers that can be traced."
+   ],
+   [
+    "Workers can raise concerns about an AI tool and get a local answer, but their influence is informal and mostly about details.",
+    "Workers use informal freedom or a route for one tool to raise concerns. Nobody is clearly allowed or responsible to act on them.",
+    "Instruction for one tool helps workers ask basic questions about it. Skills to influence decisions are learned informally.",
+    "One tool has its own local way to give feedback or pass problems on, but what happens with ideas is hardly linked to wider decisions."
+   ],
+   [
+    "Some processes have clear procedures for worker input on AI use or job design. The input is considered and answered, and this is written down.",
+    "Some processes have clear and used freedom for workers, ways to object or overrule, and clear responsibility for decisions.",
+    "Workers in some processes get planned learning and protected time to understand AI output, object and help decide.",
+    "Some processes give AI information people can use and working ways to give feedback or object. Answers from responsible staff are written down."
+   ],
+   [
+    "Workers take part in relevant decisions across connected processes. Their input is explained and acted on in a coordinated way.",
+    "Rights to decide and ways to object to work with AI are coordinated across related roles and connected processes.",
+    "Learning to use AI critically and to take part is coordinated across roles and processes, based on feedback.",
+    "Feedback and decisions are linked across connected processes, so problems reach responsible managers and lead to changes."
+   ],
+   [
+    "The influence of workers is a fixed part of how AI is managed in the whole unit, with rights to decide, clear responsibility and regular checks, also when things change.",
+    "Freedom, rights to decide, worker input and demands from monitoring are checked and changed regularly in the whole unit.",
+    "Ongoing learning and time to take part with knowledge are always available, and change when the work with AI changes.",
+    "Everywhere, clear information, feedback, ways to step in and tracking of answers are kept up and checked after changes to the AI."
+   ]
+  ],
+  "roadmap": [
+   {
+    "actions": "Map the AI decisions that affect workers. Find out how workers want to take part, who may decide now, and how concerns can be raised and solved.",
+    "readiness": "Managers who are willing to listen to workers, access to the roles involved, and time to look at decisions and limits.",
+    "milestone": "A written map of decisions, how workers want to take part, possible channels, and someone responsible for the decisions."
+   },
+   {
+    "actions": "Set up a local way to give feedback or object for one AI tool. Explain how it works and give workers time to react.",
+    "readiness": "A channel that works, someone who may answer, basic information on the limits of the AI, and protected time for workers.",
+    "milestone": "A real issue raised by a worker, with a written answer or local change, showing that the route is used."
+   },
+   {
+    "actions": "Agree on the rights of workers to decide, to be asked and to pass problems on in some processes. Train the workers involved and write down the answers to their input.",
+    "readiness": "A process owner, agreed limits of what can be decided, enough time to learn, and the power to consider and act on concerns.",
+    "milestone": "Examples showing that workers used the agreed routes and that their input was considered in a decision about AI or the work."
+   },
+   {
+    "actions": "Coordinate how workers take part and how decisions are checked across connected processes. Link feedback to changes in AI and jobs.",
+    "readiness": "Decision owners across processes, participation that represents the workers, shared records, and coordinated training and answering.",
+    "milestone": "Decisions across connected processes show input from workers that can be traced, answers and changes, or written reasons for no change."
+   },
+   {
+    "actions": "Make taking part a fixed part of how AI is managed, protect freedom in the work, and check rights to decide and learning needs after changes.",
+    "readiness": "Lasting representation of workers, power and resources for managers, a schedule for checks, and responsibility for answers.",
+    "milestone": "Repeated records show real influence of workers and kept rights to decide across roles and through changes."
+   }
+  ]
+ },
+ {
+  "name": "Fair for everyone",
+  "dim": "Fair rules",
+  "focus": "Workers with different needs and situations have fair access, can take part and can benefit from work with AI.",
+  "question": "How does the organisation find and fix differences in access, taking part and effects of AI?",
+  "dimText": {
+   "distinct": "Finding and fixing unequal access, taking part and effects.",
+   "work": "Tasks everyone can do, fair job design, and workers taking part.",
+   "skills": "Fair access to learning, and skills to notice what keeps people from taking part.",
+   "tech": "Screens everyone can use, and checks for unequal effects that protect privacy."
+  },
+  "grid": [
+   [
+    "There is no fixed way to find or fix differences in access, taking part or effects of work with AI, now or planned.",
+    "Tasks, roles and ways to take part in work with AI are not checked on purpose for unequal access or effects.",
+    "Nothing is arranged for fair access to learning about AI, or for skills to notice what keeps people out.",
+    "AI screens and information are not checked on purpose for accessibility or unequal effects, even if AI is used."
+   ],
+   [
+    "Groups that may be affected, barriers, unequal effects and possible protections are looked into on purpose and written down.",
+    "For current or planned AI use, possible barriers in task demands, schedules, roles or ways to take part are mapped.",
+    "Differences in access to learning, formats, schedules and support needs are looked into. The skills needed for inclusion are listed.",
+    "What screens need to be usable for everyone is checked, and fair, privacy-safe ways to check unequal effects are looked into."
+   ],
+   [
+    "A problem with access or fairness gets a quick local answer, but there is no fixed way that covers other tools or groups.",
+    "A role, task or way to take part is changed after one person's concern, without checking other workers.",
+    "Local training is adapted for one known need, but it stays reactive and uneven across groups.",
+    "One AI screen gets a local accessibility change or a one-off check after a reported problem. A wider check is missing."
+   ],
+   [
+    "Some processes use written checks of accessibility and fairness, involve the affected workers, and write down what they do with the results.",
+    "Some processes design tasks everyone can do and ways to take part, based on differences in needs and situations.",
+    "Some processes offer learning about AI that everyone can follow, and train responsible staff to notice and fix barriers.",
+    "Some processes do written checks of accessibility and fair effects, and someone follows up on the barriers found."
+   ],
+   [
+    "Fairness checks and fixes are coordinated across connected processes, including effects on different shifts or groups of workers.",
+    "Task design and ways to take part are coordinated across connected processes, so nobody is left out and burdens do not just move to other roles, groups or shifts.",
+    "Accessible learning and skills for inclusion are coordinated across connected processes. Gaps in taking part are checked and fixed.",
+    "Standards for accessible screens and privacy-safe checks of effects are coordinated across connected systems and used in decisions about AI."
+   ],
+   [
+    "Responsibility for fairness, taking part for everyone, monitoring and fixing are kept up all the time in the whole work system.",
+    "Ways of working and deciding that include everyone have resources and are checked and adapted in all relevant roles and groups.",
+    "The organisation keeps learning options everyone can use and checks gaps in taking part and in skills for all relevant groups.",
+    "Everywhere, accessibility and privacy-safe fairness checks are kept up, checked and acted on when the AI changes."
+   ]
+  ],
+  "roadmap": [
+   {
+    "actions": "Find out which groups are affected, what access they need, what keeps them from taking part, and what unequal effects work with AI could have.",
+    "readiness": "Workers who take part, managers who pay attention to fairness, time to look at the work, and a safe way to raise concerns.",
+    "milestone": "A written check of possible risks for access and fairness, the workers involved, protections to consider, and someone responsible."
+   },
+   {
+    "actions": "Test access in one AI task or screen. Offer a safe way to report problems and fix one written-down local barrier.",
+    "readiness": "A contact people can reach, a possible way to adjust, input from workers, and good privacy protection for the local check.",
+    "milestone": "Proof of a real access or fairness problem and a local fix, with feedback from the workers involved where suitable."
+   },
+   {
+    "actions": "Start repeatable checks of accessibility and fairness in some processes. Adapt tasks, learning and screens where needed.",
+    "readiness": "Responsible process staff, knowledge of inclusion, input from workers, resources, and safe handling of sensitive information.",
+    "milestone": "Checks are used in some processes, workers took part, and the barriers found are fixed."
+   },
+   {
+    "actions": "Coordinate accessible design, access to learning and fair checks of effects across connected processes and groups of workers.",
+    "readiness": "Ownership across processes, agreed accessible ways to take part, proof that can be compared, and checks that protect privacy.",
+    "milestone": "Connected processes show coordinated checks and fixes for barriers across roles, shifts or groups."
+   },
+   {
+    "actions": "Build checks of accessibility and fairness into buying, using, checking and updating AI. Keep real input from the affected workers.",
+    "readiness": "Lasting ownership, resources, agreed criteria for the checks, channels everyone can use, and protection against identifying individuals.",
+    "milestone": "Repeated checks and fixes everywhere show that access and fairness practices last through changes in the organisation or the AI."
+   }
+  ]
+ }
+],
+  example:{
+    title:"Made-up assembly department with a robot helper",
+    subtitle:"Made-up example. It does not claim fewer injuries, more output or acceptance by workers.",
+    scenario:["An assembly department starts using an AI camera that guides a robot arm when clips are pushed in. The operator places the part and starts the step, and the robot gives the force. The goal is less heavy manual work, while the operator still judges the situation.",
+      "The department has one such cell. Operators got training for this tool, roles changed informally, and the system only shares information within the cell. If that is all the department does, all four parts of Support for workers are at level 2: here and there."],
+    unassessed:"There is not enough information to place Say for workers or Fair for everyone. Starting a robot does not mean workers have a say, and one training does not mean everyone has fair access. You would need to know who can ask for a change, whether that changes decisions, and whether all workers can use the screens and the training.",
+    target:"A sensible goal is level 3 for Support for workers in the assembly process. Workers and their representatives also look at changes in pace, freedom and access. The manager arranges resources and timing. You know it is done when procedures are used, skills are shown, problems are passed on properly and the experiences of workers are checked.",
+    roadmap:{ from:2, to:3, actions:"Agree what the operator does and what the robot does when pushing in clips. Write down who is responsible for the robot step. Link the data of the robot within the assembly process. Train operators to understand the robot and to step in safely.",
+      milestone:"Written agreements on tasks and responsibility for pushing in clips, with trained operators and the data of the robot linked.",
+      readiness:"Someone is clearly responsible for the robot step, operators are willing and trained, the data of the robot is linked within the process, and someone owns the cell.",
+      timeline:"About three to six months" },
+    timelineNote:"The three to six months is only an example, not a tested estimate. First arrange resources, responsibilities, access needs, safety and how you will check results.",
+  },
+  ht:{
+    tabAssess:"Check", tabRoad:"Plan", tabExample:"Example",
+    hSub:"Maturity Model and Plan", hFull:"How well does your organisation support people who work with AI?",
+    colLens:"Theme", colDistinct:"Main part", levelWord:"Level",
+    gBoundary:"What you look at", gProfile:"Overview", gCross:"All themes", gScenario:"The example", gGrid:"All levels", gRoad:"Plan",
+    introAssess:"Check how well your organisation supports people who work with AI. Look at three themes: support, say and fairness. For each of the twelve parts, click the description that fits best, or leave it open. There is no total score.",
+    boundary:"What do you look at?",
+    boundaryNote:"Write down which part of the organisation you check. Tasks, shifts and groups of workers are examples within it. How much AI is used is written down separately: it does not decide the level.",
+    profile:"Overview",
+    profileNote:"Levels show an order, not a score. Do not add them up. Click a box to open that part.",
+    gridNote:"Click the description that fits what you see; click again to undo. A level only counts if it really happens, not just on paper. If you do not know enough, leave it open. Use Does not apply only with a reason, and Mixed when one level hides big differences.",
+    unassessed:"Not checked yet", na:"Does not apply", mixed:"Mixed",
+    evidence:"What did you see?", evidencePh:"What happens, how do you know (for example instructions, training lists, what workers say), and for which processes and workers?",
+    open:"Doubts and questions", openPh:"Different views, things you are not sure about, and what would change your answer",
+    introRoad:"Plan the next steps, one theme at a time. The level now comes from your check; choose where you want to go. For each step, write down what you will do, who does it, what you need and how you will check it.",
+    current:"Where you are now",
+    fromLabel:"Level now (from your check)", toLabel:"Goal",
+    startNote:"This comes from your check: the lowest level in this theme ({n} of 4 parts checked). To change it, change your check.",
+    needAssess:"Check this theme first. Then the plan starts from the level it is at now.",
+    goAssess:"Go to the check",
+    atTop:"This theme is already at the highest level.",
+    targetNote:"The goal does not have to be level 5. Choose what fits the work, the organisation and what people need, and agree on it with the workers involved. The ideas from the model are examples, not a fixed route. Safety and access always come first.",
+    why:"Why this goal?", whyPh:"Which problem, which needs of people, and which resources?",
+    outcomes:"What will you check afterwards?", outcomesPh:"Which results for people and for production will you look at?",
+    noTransition:"Choose a goal to see the steps.",
+    refHead:"Ideas from the model",
+    keyActions:"What to do", milestone:"Proof it is done", readiness:"What you need", timeline:"Time",
+    tActions:"What will change?", tOwner:"Who is responsible?", tResources:"What is needed?",
+    tEvidence:"How do you know it is done?", tReview:"Check date", tTimeline:"Time", tTimelinePh:"Decide together",
+    cross:"For all themes",
+    deps:"What depends on what?", depsPh:"Does a step in one theme need something from another theme first?",
+    pause:"When do you stop or change the plan?", pausePh:"When would you pause, change the plan or use less AI?",
+    pAssessed:"Checked", pTargets:"Goals set",
+    confirmQ:"Remove everything in the check and the plan? Save a file first if you want to keep it.",
+    cleared:"Everything removed",
+    fUnit:"Which part of the organisation?", fUnitPh:"For example: the assembly department",
+    fProcesses:"Which processes?", fProcessesPh:"Which work is included?",
+    fGroups:"Which workers?", fGroupsPh:"Roles, shifts, contracts and access needs",
+    fAi:"Which AI is used now?", fAiPh:"What does the AI do, where, and what does it decide or advise?",
+    fDate:"Date", fAssessors:"Who checks?", fAssessorsPh:"Who does the check, and who takes part?",
+    exGrid:"Support for workers: all levels", exGridNote:"Coloured: level 2, if this cell is all the department does.",
+    exProfile:"Overview", exRoad:"Plan from level 2 to level 3",
+    infoBoundary:["Maturity here means: how well the ways of working that support people are set up, connected and kept going, within the part of the organisation you look at.",
+      "First write down the part of the organisation, the processes, the workers and the AI you look at. Tasks, shifts and groups of workers are examples within it. This stops one good example from being taken as true for the whole organisation.",
+      "How much AI is used is written down separately."],
+    infoLevels:["The levels show an order. They are not points, and you do not have to go through them one by one.",
+      "How much AI is used does not count as proof for any theme."],
+    levelsTitle:"The six levels", indicative:"Rule for proof",
+  },
+};
+const HAIM_MANUAL_EASY = { title:"How the maturity model works", html:`
+<p>This tool helps you check how well your organisation supports people who work with AI. You look at three themes: <b>support</b> (does AI help workers?), <b>say</b> (do workers have influence?) and <b>fairness</b> (can everyone take part?). Then you make a plan.</p>
+<h3 class="dlg-sub">The steps</h3>
+<ol><li><b>Choose what you look at.</b> Which part of the organisation, which processes, which workers and which AI.</li>
+<li><b>Check.</b> Each theme has four parts. Click the description that fits what you see. If you do not know yet, leave it open. Write down what you saw.</li>
+<li><b>Look at the overview.</b> Twelve boxes, no total score. A low level stays visible.</li>
+<li><b>Make a plan.</b> For each theme, the level now comes from your check. Choose a goal. For each step, write down what you will do, who does it, what is needed and how you will check it.</li>
+<li><b>Check again later.</b> Did it work for people and for production?</li></ol>
+<h3 class="dlg-sub">Tips</h3>
+<ul><li><b>Show help text</b> shows or hides the explanations and the ideas from the model.</li>
+<li>Involve the people who do the work. Do not write down private information about one person.</li>
+<li>What you write stays in this browser only. <b>Save file</b> keeps a copy.</li>
+<li>The <b>Example</b> tab shows a made-up example.</li></ul>
+<p class="dlg-about">About: based on the HAIM model tables (20 November 2026). The levels and steps are a proposal that is still being tested. ${FRAMEWORK.version}.</p>` };
+/* Built-in tour of the maturity part */
+const TOUR_HAIM = [
+  { target:null, view:"assess",
+    std:{ title:"Welcome to the maturity model", text:"This tool assesses how well an organisation supports people who work with AI, through three lenses: augmentation, empowerment and inclusivity. You then turn the gaps into a roadmap. This short tour shows where everything is." },
+    easy:{ title:"Welcome", text:"This tool helps you check how well your organisation supports people who work with AI, and make a plan. This short tour shows you around." } },
+  { target:"#tabs-haim", view:"assess",
+    std:{ title:"Three tabs", text:"Assessment for the current situation, Roadmap for the plan, and an illustrative example." },
+    easy:{ title:"Three tabs", text:"Check for how it is now, Plan for the next steps, and a made-up Example." } },
+  { target:"#hm-boundary", view:"assess",
+    std:{ title:"Start with the boundary", text:"Record which unit, processes, worker groups and AI applications the assessment covers. How much AI is deployed is noted here, separately from maturity." },
+    easy:{ title:"Start here", text:"Write down which part of the organisation you check, which work, which workers and which AI." } },
+  { target:"#hm-profile", view:"assess",
+    std:{ title:"The profile", text:"Twelve placements, one per lens and dimension, without an overall score. Click a cell to open that dimension." },
+    easy:{ title:"Overview", text:"Twelve boxes, one for each part. There is no total score. Click a box to open it." } },
+  { target:"#hm-lenscard .hm-lenstabs", view:"assess",
+    std:{ title:"Three lenses", text:"Assess one lens at a time. Each has its own distinctive dimension plus work design, competence development and technology integration." },
+    easy:{ title:"Three themes", text:"Check one theme at a time: support, say and fairness. Each has four parts." } },
+  { target:"hmcol1", view:"assess",
+    std:{ title:"Place each dimension", text:"Compare your evidence with the six descriptors and click the one that fits. Click it again to undo. A level needs evidence that its defining practice is implemented, not merely documented." },
+    easy:{ title:"Choose a level", text:"Read the six descriptions and click the one that fits what you see. Click again to undo." } },
+  { target:"#hm-lenscard .hm-ev", view:"assess",
+    std:{ title:"Evidence", text:"Record the supporting and conflicting evidence, its coverage, and any unresolved issues. Mark a dimension as unassessed, not applicable or mixed practice when that fits better." },
+    easy:{ title:"What did you see?", text:"Write down what you saw and how you know. If you do not know yet, choose Not checked yet." } },
+  { target:"#view-haim .switch", view:"assess",
+    std:{ title:"Guidance", text:"Show guidance turns the explanations and the model's reference actions on and off. The i buttons explain the levels and dimensions." },
+    easy:{ title:"Help text", text:"This switch shows or hides the help text. The i buttons explain more." } },
+  { target:"#hm-road .hm-plan .hm-sel", view:"road",
+    std:{ title:"Roadmap", text:"For each lens, the current level comes from the assessment. Choose a higher target level; the steps in between then appear, each with the model's examples and fields for key improvement actions, owner, readiness conditions, milestone evidence, review date and timeline." },
+    easy:{ title:"Plan", text:"For each theme, the level now comes from your check. Choose a goal. The steps in between appear, so you can write down what to do, who does it and how you check it." } },
+  { target:"#actions", view:"road",
+    std:{ title:"Saving your work", text:"Entries stay in this browser only. Export saves a file you can share, or open again later with Import. The manual and the easy-language version are here too." },
+    easy:{ title:"Saving", text:"What you write stays in this browser only. Save file keeps a copy. Help and the easy language are here too." } },
+  { target:'[data-hview="example"]', view:"road",
+    std:{ title:"Illustrative example", text:"This tab shows an assembly scenario: a profile, the augmentation grid and one roadmap step." },
+    easy:{ title:"Example", text:"Here you find a made-up example of a department that did the check and made a plan." } },
+];
+/* switch the maturity part between standard and easy language (called from applyLanguage) */
+const HAIM_ORIG = JSON.parse(JSON.stringify({ HAIM_LEVELS, HAIM_SHARED, HAIM_LENSES, HAIM_EXAMPLE, HT }));
+function applyHaimLanguage(){
+  const easy = ui.lang === "easy", copy = o => JSON.parse(JSON.stringify(o));
+  HAIM_LEVELS.forEach((v, i) => Object.assign(v, copy(HAIM_ORIG.HAIM_LEVELS[i]), easy ? HAIM_EASY.levels[i] : {}));
+  HAIM_SHARED.forEach((v, i) => Object.assign(v, copy(HAIM_ORIG.HAIM_SHARED[i]), easy ? HAIM_EASY.shared[i] : {}));
+  HAIM_LENSES.forEach((v, i) => {
+    Object.assign(v, copy(HAIM_ORIG.HAIM_LENSES[i]));
+    if (easy){ const E = HAIM_EASY.lenses[i]; Object.assign(v, E, { roadmap:v.roadmap.map((r, k) => ({ ...r, ...E.roadmap[k] })) }); }
+  });
+  Object.assign(HAIM_EXAMPLE, copy(HAIM_ORIG.HAIM_EXAMPLE), easy ? copy(HAIM_EASY.example) : {});
+  Object.assign(HT, copy(HAIM_ORIG.HT), easy ? HAIM_EASY.ht : {});
+}
+
+
+/* =====================================================================
+   STRUCTURE — rendering, autosave, import and export.
+   ===================================================================== */
+
+const $ = (s, r=document) => r.querySelector(s);
+const $$ = (s, r=document) => Array.from(r.querySelectorAll(s));
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
+function mergeInto(target, src){
+  if (!src || typeof src !== "object") return target;
+  for (const k of Object.keys(target)){
+    if (!(k in src)) continue;
+    const t = target[k], v = src[k];
+    if (Array.isArray(t)) target[k] = Array.isArray(v) ? v.filter(x => PRINCIPLES.some(p => p.id === x)) : t;
+    else if (t && typeof t === "object") mergeInto(t, v);
+    else if (typeof t === "boolean") target[k] = !!v;
+    else if (t === null || typeof t === "string") target[k] = (v === null || v === undefined) ? t : String(v);
+  }
+  return target;
+}
+function getPath(obj, path){ return path.split(".").reduce((o,k) => (o == null ? o : o[k]), obj); }
+function setPath(obj, path, val){
+  const ks = path.split("."); const last = ks.pop();
+  const o = ks.reduce((a,k) => a[k], obj); if (o && last in o) o[last] = val;
+}
+
+/* ---------- storage ---------- */
+let ui = { guide:true, lang:"std", app:"haim", hview:"assess", hlens:"aug" };
+function loadUI(){ try { const raw = localStorage.getItem(FRAMEWORK.uiKey); if (raw) Object.assign(ui, JSON.parse(raw)); } catch(e){} }
+function saveUI(){ try { localStorage.setItem(FRAMEWORK.uiKey, JSON.stringify(ui)); } catch(e){} }
+
+/* ---------- field builders ---------- */
+const phAttr = ph => ph ? ` data-ph="${esc(ph)}"${ui.guide ? ` placeholder="${esc(ph)}"` : ""}` : "";
+
+/* ---------- info dialog ---------- */
+function openManual(){
+  const m = ui.lang === "easy" ? HAIM_MANUAL_EASY : HAIM_MANUAL;
+  showDialog(m.title, m.html + `<div class="dlg-foot"><button class="mini go" type="button" data-tour-start>${esc(t("tourStart"))}</button></div>`, true);
+}
+function showDialog(title, body, wide){
+  $("#info-title").textContent = title;
+  $("#info-body").innerHTML = body;
+  const dlg = $("#info");
+  dlg.classList.toggle("wide", !!wide);
+  if (typeof dlg.showModal === "function"){ try { dlg.showModal(); } catch(e){ dlg.setAttribute("open",""); } }
+  else dlg.setAttribute("open","");
+}
+function closeInfo(){ const d = $("#info"); if (d.close) d.close(); else d.removeAttribute("open"); }
+
+/* ---------- language ---------- */
+function applyStatic(){
+  $$("[data-t]").forEach(el => { el.textContent = t(el.dataset.t); });
+  const easy = ui.lang === "easy";
+  document.body.classList.toggle("easy", easy);
+  document.documentElement.lang = "en";
+  $("#btn-easy").setAttribute("aria-pressed", String(easy));
+}
+function setLanguage(lang){
+  ui.lang = lang; saveUI();
+  applyLanguage(); applyStatic();
+  setApp();
+  autosizeAll();
+}
+
+/* ---------- textarea sizing (CSS field-sizing where supported) ---------- */
+const nativeSizing = typeof CSS !== "undefined" && CSS.supports && CSS.supports("field-sizing", "content");
+function autosize(el){ if (nativeSizing) return; el.style.height = "auto"; el.style.height = Math.max(52, el.scrollHeight + 2) + "px"; }
+function autosizeAll(){ if (nativeSizing) return; requestAnimationFrame(() => $$("textarea").forEach(el => { if (el.offsetParent) autosize(el); })); }
+
+/* ---------- files ---------- */
+const framed = !!(window.claude && typeof window.claude.use === "function");
+let saveMode = framed ? "pending" : "blob", downloads = null;
+function toast(msg){
+  const t = $("#toast"); t.textContent = msg; t.hidden = false;
+  clearTimeout(toast._t); toast._t = setTimeout(() => t.hidden = true, 2600);
+}
+function setFileButtons(){
+  const can = saveMode === "blob" || saveMode === "claude";
+  $("#btn-save").hidden = !can; $("#btn-csv").hidden = !can;
+  $("#btn-print").hidden = framed;   // the claude.ai viewer cannot open a print dialog
+}
+async function initDownloads(){
+  setFileButtons();
+  if (!framed) return;
+  try { downloads = await window.claude.use("downloads"); saveMode = downloads ? "claude" : "none"; }
+  catch(e){ saveMode = "none"; }
+  setFileButtons();
+}
+async function offerFile(filename, data, mime){
+  if (saveMode === "claude" && downloads){
+    try { await downloads.save({ filename, data }); toast("Saved " + filename); }
+    catch(err){ toast(err && err.code === "declined" ? "Save cancelled" : "This view cannot save files"); }
+    return;
+  }
+  if (saveMode === "blob"){
+    const url = URL.createObjectURL(new Blob([data], { type:mime }));
+    const a = document.createElement("a"); a.href = url; a.download = filename;
+    document.body.appendChild(a); a.click();
+    setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 800);
+    toast("Downloaded " + filename);
+  }
+}
+function exportJSON(){ exportHaim("json"); }
+function exportCSV(){ exportHaim("csv"); }
+function importFile(file){
+  const rd = new FileReader();
+  rd.onload = () => {
+    try {
+      const data = JSON.parse(rd.result);
+      if (!data || data.app !== "haim") throw new Error("not ours");
+      haim = mergeInto(blankHaim(), data); saveHaim(); setApp(); toast("Opened " + file.name);
+    } catch(e){ toast(t("notOurs")); }
+  };
+  rd.onerror = () => toast("The file could not be read. Try again.");
+  rd.readAsText(file);
+}
+
+/* ---------- tour ---------- */
+let tourI = -1, tourTimer = null;
+const tourList = () => TOUR_HAIM;
+function tourEls(target){
+  if (!target) return [];
+  if (target === "hmcol1"){ const g = $("#hm-lenscard .hm-dimgrp"); return g ? [$(".hm-ch", g), ...$$(".hm-cell", g)] : []; }
+  const el = $(target); return el ? [el] : [];
+}
+function unionRect(rs){
+  const x = Math.min(...rs.map(r => r.x)), y = Math.min(...rs.map(r => r.y));
+  return { x, y, w:Math.max(...rs.map(r => r.x + r.w)) - x, h:Math.max(...rs.map(r => r.y + r.h)) - y };
+}
+const clientRect = el => { const r = el.getBoundingClientRect(); return { x:r.left, y:r.top, w:r.width, h:r.height }; };
+function startTour(){
+  closeInfo();
+  tourI = 0; $("#tour").hidden = false; tourStep();
+}
+function endTour(){
+  tourI = -1; clearTimeout(tourTimer); $("#tour").hidden = true;
+  ui.tourSeenHaim = true;
+  saveUI();
+}
+function tourGo(d){ const n = tourI + d; if (n < 0) return; if (n >= tourList().length){ endTour(); return; } tourI = n; tourStep(); }
+function tourStep(){
+  const list = tourList(), st = list[tourI], tx = st[ui.lang] || st.std, last = tourI === list.length - 1;
+  if (st.view && ui.hview !== st.view) showHaimView(st.view);
+  $("#tour-card").innerHTML = `<button class="x" type="button" data-tour="close" aria-label="${esc(t("tourClose"))}">×</button>
+    <h2 id="tour-title">${esc(tx.title)}</h2><p>${esc(tx.text)}</p>
+    <div class="tour-foot"><span class="cnt">${tourI + 1} ${esc(t("of"))} ${list.length}</span>
+      ${tourI === 0 ? `<button class="mini" type="button" data-tour="close">${esc(t("tourSkip"))}</button>` : `<button class="mini" type="button" data-tour="back">${esc(t("tourBack"))}</button>`}
+      <button class="mini go" type="button" data-tour="${last ? "close" : "next"}">${esc(tourI === 0 ? t("tourStart") : last ? t("tourDone") : t("tourNext"))}</button></div>`;
+  const els = tourEls(st.target), spot = $("#tour-spot");
+  clearTimeout(tourTimer);
+  if (!els.length){ spot.className = "tour-spot none"; spot.removeAttribute("style"); placeCard(null); }
+  else {
+    spot.className = "tour-spot";
+    const inPage = !!els[0].closest(".hm-wrap");
+    els[0].scrollIntoView({ block:inPage ? "center" : "nearest", behavior:"smooth" });
+    tourTimer = setTimeout(placeTour, 450);
+  }
+  const go = $("#tour-card .go"); if (go) go.focus({ preventScroll:true });
+}
+function placeTour(){
+  if (tourI < 0) return;
+  const els = tourEls(tourList()[tourI].target); if (!els.length){ placeCard(null); return; }
+  const u = unionRect(els.map(clientRect)), pad = 8;
+  const r = { left:Math.max(6, u.x - pad), top:Math.max(6, u.y - pad), right:Math.min(innerWidth - 6, u.x + u.w + pad), bottom:Math.min(innerHeight - 6, u.y + u.h + pad) };
+  Object.assign($("#tour-spot").style, { left:r.left + "px", top:r.top + "px", width:Math.max(0, r.right - r.left) + "px", height:Math.max(0, r.bottom - r.top) + "px" });
+  placeCard(r);
+}
+function placeCard(r){
+  const c = $("#tour-card"), cw = c.offsetWidth, ch = c.offsetHeight, m = 14, W = innerWidth, H = innerHeight;
+  let x, y;
+  if (!r){ x = (W - cw) / 2; y = (H - ch) / 2; }
+  else if (r.bottom + m + ch <= H - 8){ y = r.bottom + m; x = r.left; }
+  else if (r.top - m - ch >= 8){ y = r.top - m - ch; x = r.left; }
+  else if (r.right + m + cw <= W - 8){ x = r.right + m; y = r.top; }
+  else if (r.left - m - cw >= 8){ x = r.left - m - cw; y = r.top; }
+  else { x = (W - cw) / 2; y = H - ch - 16; }
+  c.style.left = Math.min(Math.max(8, x), W - cw - 8) + "px";
+  c.style.top = Math.min(Math.max(8, y), H - ch - 8) + "px";
+}
+let tourRaf = 0;
+const tourFollow = () => { if (tourI < 0) return; cancelAnimationFrame(tourRaf); tourRaf = requestAnimationFrame(placeTour); };
+addEventListener("scroll", tourFollow, true);
+addEventListener("resize", tourFollow);
+
+/* ---------- maturity model and roadmap (HAIM) ---------- */
+const HAIM_KEY = "haim-v1";
+const HAIM_COL = { aug:"s3", emp:"s5", inc:"s6" };
+const HAIM_DIM_IDS = ["distinct","work","skills","tech"];
+const lensVars = id => `--lc:var(--${HAIM_COL[id]}-b);--lcl:var(--${HAIM_COL[id]})`;
+/* each dimension: its general definition and what it means in this lens (Table 1) */
+const haimDims = L => [{ id:"distinct", name:L.dim, def:L.dimText.distinct }, ...HAIM_SHARED.map(d => ({ ...d, lensDef:L.dimText[d.id] }))];
+function blankHaim(){
+  const lenses = {};
+  HAIM_LENSES.forEach(L => {
+    const dims = {}; HAIM_DIM_IDS.forEach(id => dims[id] = { level:"", mixed:false, evidence:"", open:"" });
+    const plan = {}; for (let k = 0; k < 5; k++) plan[k + "-" + (k + 1)] = { actions:"", owner:"", resources:"", evidence:"", review:"", timeline:"" };
+    lenses[L.id] = { dims, from:"", to:"", why:"", outcomes:"", plan };
+  });
+  return { meta:{ unit:"", processes:"", groups:"", ai:"", date:"", assessors:"" }, lenses, deps:"", pause:"", savedAt:null };
+}
+let haim = blankHaim(), hlens = "aug";
+function loadHaim(){ try { const raw = localStorage.getItem(HAIM_KEY); if (raw) haim = mergeInto(blankHaim(), JSON.parse(raw)); } catch(e){} }
+let haimTimer = null;
+function saveHaim(){
+  clearTimeout(haimTimer);
+  haimTimer = setTimeout(() => { haim.savedAt = new Date().toISOString(); try { localStorage.setItem(HAIM_KEY, JSON.stringify(haim)); } catch(e){} haimProgress(); }, 400);
+}
+function haimProgress(){
+  let n = 0, m = 0;
+  HAIM_LENSES.forEach(L => { const S = haim.lenses[L.id]; HAIM_DIM_IDS.forEach(d => { if (S.dims[d].level !== "") n++; }); if (haimRoute(S).to !== null) m++; });
+  let txt = `${HT.pAssessed} ${n}/${HAIM_LENSES.length * 4} · ${HT.pTargets} ${m}/${HAIM_LENSES.length}`;
+  if (haim.savedAt) txt += ` · ${t("pSaved")} ` + new Date(haim.savedAt).toLocaleTimeString([], { hour:"2-digit", minute:"2-digit" });
+  const el = $("#hm-progress"); if (el) el.textContent = txt;
+}
+function hfield({ path, label, ph="", type="textarea", cls="" }){
+  const id = "h-" + path.replace(/\./g, "-"), v = esc(getPath(haim, path));
+  const ctl = type === "textarea" ? `<textarea id="${id}" data-hpath="${path}" rows="2"${phAttr(ph)}>${v}</textarea>`
+    : `<input id="${id}" type="${type}" data-hpath="${path}" value="${v}"${phAttr(ph)}>`;
+  return `<div class="hm-f ${cls}"><label class="fl" for="${id}">${esc(label)}</label>${ctl}</div>`;
+}
+function lvChip(v, mixed){
+  if (v === "" || v == null) return `<span class="hm-chip un">${esc(HT.unassessed)}</span>`;
+  if (v === "na") return `<span class="hm-chip na">${esc(HT.na)}</span>`;
+  return `<span class="hm-chip lv"><b class="lvn">${v}</b>${esc(HAIM_LEVELS[+v].name)}${mixed ? " · " + esc(HT.mixed.toLowerCase()) : ""}</span>`;
+}
+/* the profile: lenses x dimensions, no overall score; cell(L, dimId, i) gives { level, mixed } */
+function haimProfile(cell, live){
+  const head = `<tr><th scope="col">${esc(HT.colLens)}</th><th scope="col">${esc(HT.colDistinct)}</th>${HAIM_SHARED.map(d => `<th scope="col">${esc(d.name)}</th>`).join("")}</tr>`;
+  const rows = HAIM_LENSES.map(L => `<tr style="${lensVars(L.id)}"><th scope="row"><span class="hm-dot"></span>${esc(L.name)}<small>${esc(L.dim)}</small></th>${HAIM_DIM_IDS.map((d, i) => {
+    const c = cell(L, d, i), chip = lvChip(c.level, c.mixed);
+    return `<td>${live ? `<button class="hm-pbtn" type="button" data-hjump="${L.id}" aria-label="${esc(L.name)}, ${esc(haimDims(L)[i].name)}: open in the assessment">${chip}</button>` : chip}</td>`;
+  }).join("")}</tr>`).join("");
+  return `<div class="hm-ptable"><table class="hm-prof"><thead>${head}</thead><tbody>${rows}</tbody></table></div>`;
+}
+/* the maturity grid of one lens: six levels x four dimensions; 'S' is the live lens state or an array of example levels */
+function haimGrid(L, S, live){
+  let h = `<div class="hm-grid"><div class="hm-corner" style="grid-row:1;grid-column:1">${esc(HT.levelWord)}</div>`;
+  HAIM_LEVELS.forEach(v => h += `<div class="hm-lvl" style="grid-row:${v.n + 2};grid-column:1"><b><span class="num">${v.n}</span>${esc(v.name)}</b><span class="guide">${esc(v.condition)}</span></div>`);
+  haimDims(L).forEach((d, i) => {
+    const st = Array.isArray(S) ? { level:S[i], mixed:false } : S.dims[d.id];
+    h += `<div class="hm-dimgrp"><div class="hm-ch" style="grid-row:1;grid-column:${i + 2}"><span>${esc(d.name)}</span>${live ? `<button class="info-btn" type="button" data-hinfo="dim:${L.id}:${d.id}" aria-label="About ${esc(d.name)}">i</button>` : ""}</div>`;
+    HAIM_LEVELS.forEach(v => {
+      const on = st.level === String(v.n), inner = `<span class="lv-tag">${v.n} · ${esc(v.name)}</span>${esc(L.grid[v.n][i])}`;
+      h += live ? `<button type="button" class="hm-cell${on ? " on" : ""}" style="grid-row:${v.n + 2};grid-column:${i + 2}" data-hcell="${L.id}:${d.id}:${v.n}" aria-pressed="${on}" aria-label="${esc(d.name)}, level ${v.n} ${esc(v.name)}: ${esc(L.grid[v.n][i])}">${inner}</button>`
+                : `<div class="hm-cell ro${on ? " on" : ""}" style="grid-row:${v.n + 2};grid-column:${i + 2}">${inner}</div>`;
+    });
+    if (live){
+      const base = `lenses.${L.id}.dims.${d.id}`;
+      h += `<div class="hm-ev" style="grid-row:8;grid-column:${i + 2}">
+        <div class="hm-st">${lvChip(st.level, st.mixed)}</div>
+        <div class="hm-sbtns"><button class="mini" type="button" data-hset="${L.id}:${d.id}:">${esc(HT.unassessed)}</button><button class="mini" type="button" data-hset="${L.id}:${d.id}:na">${esc(HT.na)}</button></div>
+        <label class="hm-mix"><input type="checkbox" data-hpath="${base}.mixed"${st.mixed ? " checked" : ""}> ${esc(HT.mixed)}</label>
+        ${hfield({ path:base + ".evidence", label:HT.evidence, ph:HT.evidencePh })}
+        ${hfield({ path:base + ".open", label:HT.open, ph:HT.openPh })}
+      </div>`;
+    }
+    h += `</div>`;
+  });
+  return h + `</div>`;
+}
+function renderHaimAssess(){
+  const L = HAIM_LENSES.find(x => x.id === hlens) || HAIM_LENSES[0], S = haim.lenses[L.id];
+  $("#hm-assess").innerHTML = `
+    <div class="intro"><p>${esc(HT.introAssess)}</p></div>
+    <section class="hm-card" id="hm-boundary" aria-labelledby="hm-b-h">
+      <div class="hm-h"><h2 id="hm-b-h">${esc(HT.boundary)}</h2><button class="info-btn" type="button" data-hinfo="boundary" aria-label="${esc(HT.boundary)}">i</button></div>
+      <p class="guide">${esc(HT.boundaryNote)}</p>
+      <div class="hm-fields">
+        ${hfield({ path:"meta.unit", label:HT.fUnit, ph:HT.fUnitPh, type:"text" })}
+        ${hfield({ path:"meta.processes", label:HT.fProcesses, ph:HT.fProcessesPh })}
+        ${hfield({ path:"meta.groups", label:HT.fGroups, ph:HT.fGroupsPh })}
+        ${hfield({ path:"meta.ai", label:HT.fAi, ph:HT.fAiPh })}
+        ${hfield({ path:"meta.date", label:HT.fDate, type:"date" })}
+        ${hfield({ path:"meta.assessors", label:HT.fAssessors, ph:HT.fAssessorsPh, type:"text" })}
+      </div>
+    </section>
+    <section class="hm-card white" id="hm-profile" aria-labelledby="hm-p-h">
+      <div class="hm-h"><h2 id="hm-p-h">${esc(HT.profile)}</h2></div>
+      <p class="guide">${esc(HT.profileNote)}</p>
+      ${haimProfile((X, d) => haim.lenses[X.id].dims[d], true)}
+    </section>
+    <section class="hm-card hm-lens hm-lenscard" id="hm-lenscard" style="${lensVars(L.id)}" aria-labelledby="hm-g-h">
+      <div class="hm-lenstabs" role="tablist" aria-label="Lens">${HAIM_LENSES.map(x => `<button class="hm-lt" role="tab" type="button" data-hlens="${x.id}" aria-selected="${x.id === L.id}" style="${lensVars(x.id)}">${esc(x.name)}<small>${esc(x.dim)}</small></button>`).join("")}</div>
+      <div class="hm-h"><h2 id="hm-g-h"><span class="hm-dot"></span>${esc(L.name)}</h2><button class="info-btn" type="button" data-hinfo="levels" aria-label="${esc(HT.levelsTitle)}">i</button></div>
+      <p class="guide">${esc(L.focus)} <b>${esc(L.question)}</b></p>
+      <p class="guide">${esc(HT.gridNote)}</p>
+      ${haimGrid(L, S, true)}
+    </section>`;
+  haimProgress();
+}
+const placedLevels = S => HAIM_DIM_IDS.map(d => S.dims[d].level).filter(x => /^\d$/.test(x)).map(Number);
+const lowestLevel = S => { const v = placedLevels(S); return v.length ? Math.min(...v) : null; };
+/* the roadmap starts at the current level from the assessment; a target counts only when it is higher */
+const haimRoute = S => { const from = lowestLevel(S), to = from !== null && /^\d$/.test(S.to) && +S.to > from ? +S.to : null; return { from, to }; };
+function renderHaimRoad(){
+  const opts = (sel, min) => `<option value="">–</option>` + HAIM_LEVELS.filter(v => v.n > min).map(v => `<option value="${v.n}"${sel === v.n ? " selected" : ""}>${v.n} · ${esc(v.name)}</option>`).join("");
+  let h = `<div class="intro"><p>${esc(HT.introRoad)}</p></div>
+    <section class="hm-card white" id="hm-current" aria-labelledby="hm-cp-h"><div class="hm-h"><h2 id="hm-cp-h">${esc(HT.current)}</h2></div>${haimProfile((X, d) => haim.lenses[X.id].dims[d], true)}</section>`;
+  HAIM_LENSES.forEach(L => {
+    const S = haim.lenses[L.id], { from, to } = haimRoute(S);
+    S.from = from === null ? "" : String(from);
+    let tr = "", sel;
+    if (from === null) sel = `<p class="hm-empty">${esc(HT.needAssess)}</p><div><button class="gbtn" type="button" data-hjump="${L.id}">${esc(HT.goAssess)}</button></div>`;
+    else {
+      const now = `<div class="hm-f"><span class="fl">${esc(HT.fromLabel)}</span><span class="hm-chip lv hm-now"><b class="lvn">${from}</b>${esc(HAIM_LEVELS[from].name)}</span></div>`;
+      const target = from < 5 ? `<div class="hm-f"><label class="fl" for="h-${L.id}-to">${esc(HT.toLabel)}</label><select id="h-${L.id}-to" data-hpath="lenses.${L.id}.to">${opts(to, from)}</select></div>` : "";
+      sel = `<div class="hm-fields">${now}${target}</div><p class="guide">${esc(HT.startNote.replace("{n}", placedLevels(S).length))}</p>`
+        + (from < 5 ? `<p class="guide">${esc(HT.targetNote)}</p>` : `<p class="hm-empty">${esc(HT.atTop)}</p>`);
+    }
+    if (to !== null){
+      for (let k = from; k < to; k++){
+        const R = L.roadmap[k], P = `lenses.${L.id}.plan.${k}-${k + 1}`;
+        tr += `<div class="hm-tr"><h3>${esc(HT.levelWord)} <span class="num">${k}</span> → <span class="num">${k + 1}</span><span class="to">${esc(HAIM_LEVELS[k].name)} → ${esc(HAIM_LEVELS[k + 1].name)}</span></h3>
+          <div class="hm-ref"><p class="hm-ref-h">${esc(HT.refHead.replace("{A}", HAIM_APP[L.id]))}</p>
+            <dl class="hm-dl"><dt>${esc(HT.keyActions)}</dt><dd>${esc(R.actions)}</dd><dt>${esc(HT.readiness)}</dt><dd>${esc(R.readiness)}</dd><dt>${esc(HT.milestone)}</dt><dd>${esc(R.milestone)}</dd></dl></div>
+          <div class="hm-fields">
+            ${hfield({ path:P + ".actions", label:HT.tActions })}
+            ${hfield({ path:P + ".resources", label:HT.tResources })}
+            ${hfield({ path:P + ".evidence", label:HT.tEvidence })}
+          </div>
+          <div class="hm-fields">
+            ${hfield({ path:P + ".owner", label:HT.tOwner, type:"text" })}
+            ${hfield({ path:P + ".review", label:HT.tReview, type:"date" })}
+            ${hfield({ path:P + ".timeline", label:HT.tTimeline, ph:HT.tTimelinePh, type:"text" })}
+          </div></div>`;
+      }
+    } else if (from !== null && from < 5) tr = `<p class="hm-empty">${esc(HT.noTransition)}</p>`;
+    h += `<section class="hm-card hm-lens hm-plan" id="hm-r-sec-${L.id}" style="${lensVars(L.id)}" aria-labelledby="hm-r-${L.id}">
+      <div class="hm-h"><h2 id="hm-r-${L.id}"><span class="hm-dot"></span>${esc(L.name)}</h2></div>
+      <div class="hm-sel">${sel}</div>
+      <div class="hm-fields">
+        ${hfield({ path:`lenses.${L.id}.why`, label:HT.why, ph:HT.whyPh })}
+        ${hfield({ path:`lenses.${L.id}.outcomes`, label:HT.outcomes, ph:HT.outcomesPh })}
+      </div>
+      ${tr}
+    </section>`;
+  });
+  h += `<section class="hm-card" id="hm-cross" aria-labelledby="hm-x-h"><div class="hm-h"><h2 id="hm-x-h">${esc(HT.cross)}</h2></div>
+    <div class="hm-fields">${hfield({ path:"deps", label:HT.deps, ph:HT.depsPh })}${hfield({ path:"pause", label:HT.pause, ph:HT.pausePh })}</div></section>`;
+  $("#hm-road").innerHTML = h;
+  haimProgress();
+}
+function renderHaimExample(){
+  const E = HAIM_EXAMPLE, L = HAIM_LENSES[0], R = E.roadmap;
+  $("#hm-example").innerHTML = `
+    <section class="hm-card white" id="hm-ex-scn"><h2>${esc(E.title)}</h2><p class="sub">${esc(E.subtitle)}</p>${E.scenario.map(x => `<p>${esc(x)}</p>`).join("")}</section>
+    <section class="hm-card white" id="hm-ex-prof"><h2>${esc(HT.exProfile)}</h2>${haimProfile((X, d, i) => ({ level:(E.profile[X.id] || [])[i] || "", mixed:false }), false)}<p>${esc(E.unassessed)}</p></section>
+    <section class="hm-card hm-lens" id="hm-ex-grid" style="${lensVars(L.id)}"><h2><span class="hm-dot"></span>${esc(HT.exGrid)}</h2><p class="sub">${esc(HT.exGridNote)}</p>${haimGrid(L, E.profile.aug, false)}</section>
+    <section class="hm-card hm-lens" id="hm-ex-road" style="${lensVars(L.id)}"><h2>${esc(HT.exRoad)}</h2><p>${esc(E.target)}</p>
+      <div class="hm-tr"><h3>${esc(HT.levelWord)} <span class="num">${R.from}</span> → <span class="num">${R.to}</span><span class="to">${esc(HAIM_LEVELS[R.from].name)} → ${esc(HAIM_LEVELS[R.to].name)}</span></h3>
+        <dl class="hm-dl"><dt>${esc(HT.keyActions)}</dt><dd>${esc(R.actions)}</dd><dt>${esc(HT.readiness)}</dt><dd>${esc(R.readiness)}</dd><dt>${esc(HT.milestone)}</dt><dd>${esc(R.milestone)}</dd><dt>${esc(HT.timeline)}</dt><dd>${esc(R.timeline)}</dd></dl></div>
+      <p class="sub">${esc(E.timelineNote)}</p></section>`;
+}
+function openHaimInfo(k){
+  if (k === "boundary") return showDialog(HT.boundary, HT.infoBoundary.map(x => `<p>${esc(x)}</p>`).join(""), false);
+  if (k === "levels") return showDialog(HT.levelsTitle, HT.infoLevels.map(x => `<p>${esc(x)}</p>`).join("") +
+    `<dl>${HAIM_LEVELS.map(v => `<dt>${v.n} ${esc(v.name)}</dt><dd>${esc(v.condition)} <i>${esc(HT.indicative)}:</i> ${esc(v.evidence)}</dd>`).join("")}</dl>`, false);
+  const [, l, d] = k.split(":"), L = HAIM_LENSES.find(x => x.id === l), D = haimDims(L).find(x => x.id === d);
+  showDialog(`${D.name} · ${L.name}`, `<p>${esc(D.def)}</p>` + (D.lensDef ? `<p><b>${esc(L.name)}:</b> ${esc(D.lensDef)}</p>` : ""), false);
+}
+function renderHaimGoto(v){
+  const plain = (id, label) => `<button class="gbtn" type="button" data-hgo="${id}">${esc(label)}</button>`;
+  const lens = (pre, L) => `<button class="gbtn g-lens" type="button" data-hgo="${pre}:${L.id}" style="${lensVars(L.id)}">${esc(L.name)}</button>`;
+  let h = `<span class="lbl">${esc(t("goto"))}</span>`;
+  if (v === "assess") h += plain("hm-boundary", HT.gBoundary) + plain("hm-profile", HT.gProfile) + HAIM_LENSES.map(L => lens("lens", L)).join("");
+  else if (v === "road") h += plain("hm-current", HT.gProfile) + HAIM_LENSES.map(L => lens("plan", L)).join("") + plain("hm-cross", HT.gCross);
+  else h += plain("hm-ex-scn", HT.gScenario) + plain("hm-ex-prof", HT.gProfile) + plain("hm-ex-grid", HT.gGrid) + plain("hm-ex-road", HT.gRoad);
+  $("#goto-haim").innerHTML = h;
+}
+function showHaimView(v){
+  if (!["assess","road","example"].includes(v)) v = "assess";
+  ui.hview = v; saveUI();
+  $$(".htab").forEach(b => { b.setAttribute("aria-selected", String(b.dataset.hview === v)); b.textContent = HT[{ assess:"tabAssess", road:"tabRoad", example:"tabExample" }[b.dataset.hview]]; });
+  $("#hm-assess").hidden = v !== "assess"; $("#hm-road").hidden = v !== "road"; $("#hm-example").hidden = v !== "example";
+  if (v === "assess") renderHaimAssess(); else if (v === "road") renderHaimRoad(); else renderHaimExample();
+  renderHaimGoto(v);
+}
+function setApp(){
+  ui.app = "haim"; saveUI();
+  document.body.classList.add("app-haim");
+  $("#fw-short").textContent = "HAIM";
+  $("#fw-sub").textContent = HT.hSub;
+  $("#fw-full").textContent = HT.hFull;
+  showHaimView(ui.hview);
+}
+function haimStem(){
+  const unit = (haim.meta.unit || "unit").trim().replace(/[^\w\-]+/g, "-").replace(/-+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "unit";
+  const stem = `HAIM_${unit}_${haim.meta.date || new Date().toISOString().slice(0, 10)}`;
+  return stem;
+}
+function haimFileStem(){ return haimStem(); }
+function exportHaim(kind){
+  const stem = haimFileStem();
+  if (kind === "json"){
+    offerFile(stem + ".json", JSON.stringify({ app:"haim", version:1, toolVersion:FRAMEWORK.version, exportedAt:new Date().toISOString(), ...haim }, null, 2), "application/json");
+    return;
+  }
+  const prevLang = ui.lang; if (prevLang === "easy"){ ui.lang = "std"; applyLanguage(); }   // research labels in the file
+  const rows = [["section","lens","dimension or transition","field","value"]];
+  const add = (...r) => rows.push(r.map(v => String(v ?? "")));
+  const M = haim.meta;
+  [["unit",HT.fUnit],["processes",HT.fProcesses],["groups",HT.fGroups],["ai",HT.fAi],["date",HT.fDate],["assessors",HT.fAssessors]].forEach(([k, l]) => add("boundary","","",l,M[k]));
+  HAIM_LENSES.forEach(L => {
+    const S = haim.lenses[L.id];
+    haimDims(L).forEach(d => {
+      const st = S.dims[d.id], lv = st.level === "" ? HT.unassessed : st.level === "na" ? HT.na : st.level + " " + HAIM_LEVELS[+st.level].name;
+      add("assessment", L.name, d.name, "Level", lv);
+      add("assessment", L.name, d.name, HT.mixed, st.mixed ? "yes" : "no");
+      add("assessment", L.name, d.name, HT.evidence, st.evidence);
+      add("assessment", L.name, d.name, HT.open, st.open);
+    });
+    const rt = haimRoute(S);
+    add("roadmap", L.name, "", HT.fromLabel, rt.from === null ? "" : String(rt.from)); add("roadmap", L.name, "", HT.toLabel, rt.to === null ? "" : String(rt.to));
+    add("roadmap", L.name, "", HT.why, S.why); add("roadmap", L.name, "", HT.outcomes, S.outcomes);
+    if (rt.to !== null) for (let k = rt.from; k < rt.to; k++){
+      const P = S.plan[k + "-" + (k + 1)], tn = `Level ${k} to ${k + 1}`;
+      [["actions",HT.tActions],["owner",HT.tOwner],["resources",HT.tResources],["evidence",HT.tEvidence],["review",HT.tReview],["timeline",HT.tTimeline]].forEach(([f, l]) => add("roadmap", L.name, tn, l, P[f]));
+    }
+  });
+  add("roadmap","","",HT.deps,haim.deps); add("roadmap","","",HT.pause,haim.pause);
+  if (prevLang === "easy"){ ui.lang = prevLang; applyLanguage(); }
+  const csv = "﻿" + rows.map(r => r.map(v => /[",\n\r;]/.test(v) ? `"${v.replace(/"/g,'""')}"` : v).join(",")).join("\r\n");
+  offerFile(stem + ".csv", csv, "text/csv");
+}
+document.addEventListener("input", e => {
+  const el = e.target.closest("[data-hpath]"); if (!el) return;
+  const path = el.dataset.hpath;
+  setPath(haim, path, el.type === "checkbox" ? el.checked : el.value);
+  if (/\.to$/.test(path)){ const y = scrollY; renderHaimRoad(); scrollTo(0, y); const s = document.getElementById(el.id); if (s) s.focus({ preventScroll:true }); }
+  else if (path.endsWith(".mixed")){ const y = scrollY; renderHaimAssess(); scrollTo(0, y); }
+  saveHaim();
+});
+document.addEventListener("click", e => {
+  const hv = e.target.closest("[data-hview]"); if (hv){ showHaimView(hv.dataset.hview); return; }
+  const keep = fn => { const y = scrollY; fn(); scrollTo(0, y); };
+  const hc = e.target.closest("[data-hcell]");
+  if (hc){ const [l, d, n] = hc.dataset.hcell.split(":"), st = haim.lenses[l].dims[d]; st.level = st.level === n ? "" : n; saveHaim(); keep(renderHaimAssess);
+    const b = $(`[data-hcell="${hc.dataset.hcell}"]`); if (b) b.focus({ preventScroll:true }); return; }
+  const hs = e.target.closest("[data-hset]");
+  if (hs){ const [l, d, v] = hs.dataset.hset.split(":"); haim.lenses[l].dims[d].level = v || ""; saveHaim(); keep(renderHaimAssess); return; }
+  const hl = e.target.closest("[data-hlens]"); if (hl){ hlens = ui.hlens = hl.dataset.hlens; saveUI(); keep(renderHaimAssess); return; }
+  const hj = e.target.closest("[data-hjump]");
+  if (hj){ hlens = ui.hlens = hj.dataset.hjump; saveUI(); showHaimView("assess"); const c = $("#hm-lenscard"); if (c) c.scrollIntoView({ behavior:"smooth", block:"start" }); return; }
+  const hi = e.target.closest("[data-hinfo]"); if (hi){ openHaimInfo(hi.dataset.hinfo); return; }
+  const hg = e.target.closest("[data-hgo]");
+  if (hg){
+    const [a, b] = hg.dataset.hgo.split(":");
+    if (a === "lens"){ hlens = ui.hlens = b; saveUI(); keep(renderHaimAssess); }
+    const el = $(a === "lens" ? "#hm-lenscard" : a === "plan" ? `#hm-r-sec-${b}` : "#" + a);
+    if (el) el.scrollIntoView({ behavior:"smooth", block:"start" });
+    return;
+  }
+});
+
+/* ---------- events ---------- */
+document.addEventListener("click", e => {
+  const tb = e.target.closest("[data-tour]");
+  if (tb){ const a = tb.dataset.tour; if (a === "close") endTour(); else tourGo(a === "next" ? 1 : -1); return; }
+  if (e.target.closest("[data-tour-start]")){ startTour(); return; }
+});
+$("#tabs-haim").addEventListener("keydown", e => {
+  if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+  const tabs = $$(".htab"); const i = tabs.indexOf(document.activeElement); if (i < 0) return;
+  const n = tabs[(i + (e.key === "ArrowRight" ? 1 : tabs.length - 1)) % tabs.length]; n.focus(); showHaimView(n.dataset.hview);
+});
+$$(".guide-toggle").forEach(g => g.addEventListener("change", e => {
+  ui.guide = e.target.checked; saveUI();
+  $$(".guide-toggle").forEach(x => x.checked = ui.guide);
+  document.body.classList.toggle("hide-guide", !ui.guide);
+  document.body.classList.toggle("show-guide", ui.guide);
+  $$("[data-ph]").forEach(el => { if (ui.guide) el.placeholder = el.dataset.ph; else el.removeAttribute("placeholder"); });
+  autosizeAll();
+}));
+$("#info-close").addEventListener("click", closeInfo);
+$("#btn-easy").addEventListener("click", () => setLanguage(ui.lang === "easy" ? "std" : "easy"));
+$("#btn-tour").addEventListener("click", startTour);
+$("#btn-manual").addEventListener("click", openManual);
+$("#info").addEventListener("click", e => { if (e.target === e.currentTarget) closeInfo(); });
+$("#btn-save").addEventListener("click", exportJSON);
+$("#btn-csv").addEventListener("click", exportCSV);
+$("#btn-print").addEventListener("click", () => { try { window.print(); } catch(e){} });
+$("#btn-open").addEventListener("click", () => $("#file-in").click());
+$("#file-in").addEventListener("change", e => { const f = e.target.files && e.target.files[0]; if (f) importFile(f); e.target.value = ""; });
+$("#btn-clear").addEventListener("click", () => { $("#confirm-q").textContent = HT.confirmQ; $("#confirm").hidden = false; $("#confirm-no").focus(); });
+$("#confirm-no").addEventListener("click", () => { $("#confirm").hidden = true; $("#btn-clear").focus(); });
+$("#confirm-yes").addEventListener("click", () => {
+  haim = blankHaim(); saveHaim(); showHaimView(ui.hview); $("#confirm").hidden = true; toast(HT.cleared);
+});
+document.addEventListener("keydown", e => {
+  if (tourI >= 0){
+    if (e.key === "Escape"){ e.preventDefault(); endTour(); }
+    else if (e.key === "ArrowRight"){ e.preventDefault(); tourGo(1); }
+    else if (e.key === "ArrowLeft"){ e.preventDefault(); tourGo(-1); }
+    return;
+  }
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s" && saveMode !== "none" && saveMode !== "pending"){ e.preventDefault(); exportJSON(); }
+});
+
+/* ---------- boot ---------- */
+loadUI();
+$("#fw-status").textContent = FRAMEWORK.status;
+applyLanguage(); applyStatic();
+$$(".guide-toggle").forEach(x => x.checked = ui.guide);
+document.body.classList.toggle("hide-guide", !ui.guide);
+document.body.classList.toggle("show-guide", ui.guide);
+loadHaim(); hlens = ui.hlens || "aug";
+initDownloads();
+/* floating top bar: how much of the navy bar scrolls away, and how much space the bars take while scrolling */
+function setSticky(){
+  const m = $(".mast"), right = $(".mast-right"), narrow = innerWidth < 760;
+  const hide = narrow || !right ? 0 : Math.max(0, right.offsetTop - 8);
+  const vis = narrow ? 0 : m.offsetHeight - hide;
+  const tb = $$(".toolbar").find(x => x.offsetHeight), r = document.documentElement.style;
+  r.setProperty("--mast-hide", hide + "px"); r.setProperty("--mast-vis", vis + "px");
+  r.setProperty("--sticky-h", vis + (tb ? tb.offsetHeight : 0) + "px");
+}
+setSticky(); addEventListener("resize", setSticky);
+if (window.ResizeObserver){ const ro = new ResizeObserver(setSticky); $$(".toolbar, .mast").forEach(el => ro.observe(el)); }
+setApp();
+window.addEventListener("resize", () => { clearTimeout(window._rz); window._rz = setTimeout(autosizeAll, 150); });
+/* first visit: offer the tour */
+if (!ui.tourSeenHaim) setTimeout(() => { if (tourI < 0 && !$("#info").open) startTour(); }, 900);
+</script>
+
+</body>
+</html>
